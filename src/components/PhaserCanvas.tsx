@@ -60,7 +60,7 @@ export function PhaserCanvas() {
             ? 'contrast(1.06) saturate(1.12) brightness(1.01)'
             : 'url(#aces-filmic)',
         }}
-        className="gameplay-lock flex h-full w-full items-center justify-center overflow-hidden bg-[#26334D]"
+        className="gameplay-lock relative block h-full w-full overflow-hidden bg-[#26334D]"
       />
     </div>
   );

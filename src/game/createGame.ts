@@ -4,11 +4,7 @@ import { BootScene } from './scenes/BootScene.ts';
 import { WorldScene } from './scenes/WorldScene.ts';
 
 function pickScaleMode(): Phaser.Scale.ScaleModeType {
-  if (typeof window === 'undefined') return Phaser.Scale.ENVELOP;
-  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-  // Fill edge-to-edge on landscape/wide phones (zero blue letterbox bars!),
-  // fall back to FIT only on very tall portrait screens so nothing over-zooms.
-  return aspect >= 1.2 ? Phaser.Scale.ENVELOP : Phaser.Scale.FIT;
+  return Phaser.Scale.NONE;
 }
 
 export function createGame(parent: HTMLElement): Phaser.Game {
@@ -23,8 +19,8 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     antialias: false,
     antialiasGL: false,
     scale: {
-      mode: pickScaleMode(),
-      autoCenter: Phaser.Scale.CENTER_BOTH,
+      mode: Phaser.Scale.NONE,
+      autoCenter: Phaser.Scale.NO_CENTER,
     },
     physics: {
       default: 'arcade',
@@ -37,12 +33,7 @@ export function createGame(parent: HTMLElement): Phaser.Game {
   });
 
   const handleResize = () => {
-    const nextMode = pickScaleMode();
-    if (game.scale.scaleMode !== nextMode) {
-      game.scale.setGameSize(GAME_WIDTH, GAME_HEIGHT);
-      (game.scale as { scaleMode: Phaser.Scale.ScaleModeType }).scaleMode = nextMode;
-      game.scale.refresh();
-    }
+    void pickScaleMode;
   };
 
   window.addEventListener('resize', handleResize);

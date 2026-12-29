@@ -184,160 +184,117 @@ export class AreaBuilder {
 
     let gift: GiftRuntime | null = null;
     if (areaId === 'garden') {
-      const heroKey = 'pixel_grand_cherry_tree';
+      // TRUE crisp 2x integer pixel-art ancient sakura tree (64x54 grid scaled 2x -> 128x108, ZERO smooth ellipses!)
+      const heroKey = 'pixel_grand_cherry_tree_v2';
       if (!scene.textures.exists(heroKey)) {
-        const tex = scene.textures.createCanvas(heroKey, 128, 108);
+        const tex = scene.textures.createCanvas(heroKey, 64, 54);
         const ctx = tex?.getContext();
         if (tex && ctx) {
-          ctx.clearRect(0, 0, 128, 108);
-
-          // Soft wide dappled ground shadow beneath the grand canopy
-          ctx.fillStyle = 'rgba(28, 18, 38, 0.34)';
-          ctx.beginPath();
-          ctx.ellipse(64, 96, 46, 10, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Thick ancient gnarled bark trunk & sweeping root flare
-          ctx.fillStyle = '#38201E';
-          ctx.fillRect(52, 52, 24, 42);
-          ctx.fillRect(46, 82, 36, 12);
-          ctx.fillRect(40, 88, 12, 8);
-          ctx.fillRect(76, 88, 12, 8);
-          // Sweeping main boughs reaching outward into the huge canopy
-          ctx.fillRect(36, 42, 20, 12);
-          ctx.fillRect(72, 42, 20, 12);
-
-          // Warm brown bark shading & wood grain texture
-          ctx.fillStyle = '#6E4036';
-          ctx.fillRect(54, 52, 20, 41);
-          ctx.fillRect(48, 84, 32, 9);
-          ctx.fillRect(42, 89, 9, 5);
-          ctx.fillRect(77, 89, 9, 5);
-          // Highlighted left bark ridges
-          ctx.fillStyle = '#91584A';
-          ctx.fillRect(56, 54, 6, 36);
-          ctx.fillRect(50, 85, 6, 6);
-          // Dark bark fissure accents
-          ctx.fillStyle = '#4E2A25';
-          ctx.fillRect(66, 56, 2, 16);
-          ctx.fillRect(62, 68, 2, 14);
-          ctx.fillRect(70, 74, 2, 12);
-
-          // Cute tiny pink petals resting along the root base
-          ctx.fillStyle = '#FFB8CE';
-          ctx.fillRect(46, 94, 3, 2);
-          ctx.fillRect(74, 93, 3, 2);
-          ctx.fillRect(58, 95, 2, 2);
-          ctx.fillStyle = '#FFE6EE';
-          ctx.fillRect(47, 94, 1, 1);
-          ctx.fillRect(75, 93, 1, 1);
-
-          // Helper for lush rounded pixel-art blossom puffs
-          const drawPuff = (
-            cx: number,
-            cy: number,
-            rx: number,
-            ry: number,
-            outline: string,
-            shade: string,
-            mid: string,
-            highlight: string,
-            cream: string
-          ) => {
-            ctx.fillStyle = outline;
-            ctx.beginPath();
-            ctx.ellipse(cx, cy, rx + 2, ry + 2, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = shade;
-            ctx.beginPath();
-            ctx.ellipse(cx, cy + 1, rx, ry, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = mid;
-            ctx.beginPath();
-            ctx.ellipse(cx, cy - 1, rx - 1, ry - 2, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = highlight;
-            ctx.beginPath();
-            ctx.ellipse(cx - rx * 0.14, cy - ry * 0.25, rx * 0.72, ry * 0.56, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = cream;
-            ctx.beginPath();
-            ctx.ellipse(cx - rx * 0.18, cy - ry * 0.42, rx * 0.42, ry * 0.3, 0, 0, Math.PI * 2);
-            ctx.fill();
+          ctx.clearRect(0, 0, 64, 54);
+          const p = (x: number, y: number, w: number, h: number, color: string) => {
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y, w, h);
           };
 
-          const O = '#7A3058';
-          const S = '#B8729A';
-          const M = '#E89EB9';
-          const H = '#F7C9DA';
-          const C = '#FFF2F6';
+          // Dappled pixel ground shadow beneath the wide canopy
+          p(14, 48, 36, 4, 'rgba(28, 18, 38, 0.28)');
+          p(20, 51, 24, 2, 'rgba(28, 18, 38, 0.18)');
 
-          // Tier 1: Wide billowing lower side clouds
-          drawPuff(28, 52, 22, 16, O, S, M, H, C);
-          drawPuff(100, 52, 22, 16, O, S, M, H, C);
-          // Tier 2: Full lush central blossom mass
-          drawPuff(64, 46, 34, 22, O, S, M, H, C);
-          // Tier 3: Upper left & right sculpted crowns
-          drawPuff(42, 28, 22, 16, O, S, M, H, C);
-          drawPuff(86, 28, 22, 16, O, S, M, H, C);
-          // Tier 4: Majestic sunlit apex crown
-          drawPuff(64, 18, 24, 15, O, S, M, H, C);
+          // Thick ancient gnarled bark trunk & spreading roots
+          p(26, 26, 12, 22, '#38201E');
+          p(23, 42, 18, 6, '#38201E');
+          p(20, 45, 5, 4, '#38201E');
+          p(39, 45, 5, 4, '#38201E');
+          // Inner warm bark tone
+          p(27, 26, 10, 21, '#6E4036');
+          p(24, 43, 16, 4, '#6E4036');
+          p(21, 46, 4, 2, '#6E4036');
+          p(39, 46, 4, 2, '#6E4036');
+          // Left sunlight bark highlights & dark grain fissures
+          p(28, 27, 3, 18, '#91584A');
+          p(25, 43, 3, 3, '#91584A');
+          p(33, 29, 1, 8, '#4E2A25');
+          p(31, 35, 1, 7, '#4E2A25');
+          p(35, 38, 1, 6, '#4E2A25');
+          // Scattered fallen petals at the roots
+          p(22, 49, 2, 1, '#FFB8CE');
+          p(40, 49, 2, 1, '#FFB8CE');
+          p(31, 50, 1, 1, '#FFE6EE');
 
-          // Delicate weeping cherry blossom tendrils hanging gently from outer boughs
+          // Helper: stepped crisp pixel-art blossom cluster (NO smooth ellipses!)
+          const cluster = (cx: number, cy: number, rx: number, ry: number) => {
+            // Outline layer (stepped rounded diamond-rect silhouette)
+            p(cx - rx + 2, cy - ry, rx * 2 - 4, ry * 2, '#7A3058');
+            p(cx - rx, cy - ry + 2, rx * 2, ry * 2 - 4, '#7A3058');
+            // Deep plum-rose underside shade
+            p(cx - rx + 3, cy - ry + 1, rx * 2 - 6, ry * 2 - 2, '#B8729A');
+            p(cx - rx + 1, cy - ry + 3, rx * 2 - 2, ry * 2 - 6, '#B8729A');
+            // Warm sakura mid-tone (shifted 1px up for volume)
+            p(cx - rx + 3, cy - ry + 1, rx * 2 - 6, ry * 2 - 4, '#E89EB9');
+            p(cx - rx + 2, cy - ry + 2, rx * 2 - 4, ry * 2 - 6, '#E89EB9');
+            // Soft blush upper highlight
+            p(cx - rx + 4, cy - ry + 2, Math.max(2, rx * 2 - 10), Math.max(2, ry - 1), '#F7C9DA');
+            // Sunlit cream-pink pixel crown
+            p(cx - Math.floor(rx * 0.45), cy - ry + 2, Math.max(2, Math.floor(rx * 0.8)), Math.max(1, Math.floor(ry * 0.45)), '#FFF2F6');
+          };
+
+          // Build organic overlapping pixel-art canopy silhouette
+          cluster(15, 25, 11, 8);
+          cluster(49, 25, 11, 8);
+          cluster(32, 23, 17, 10);
+          cluster(21, 15, 11, 8);
+          cluster(43, 15, 11, 8);
+          cluster(32, 10, 12, 7);
+
+          // Erase harsh inner vertical borders so canopy merges into ONE lush cohesive cloud!
+          p(16, 17, 32, 10, '#E89EB9');
+          p(18, 13, 28, 7, '#F7C9DA');
+          p(24, 7, 16, 5, '#FFF2F6');
+          // Soft scalloped shade strip along bottom edge of canopy
+          p(10, 29, 44, 2, '#B8729A');
+          p(14, 31, 36, 1, '#9C527C');
+          p(16, 28, 8, 1, '#D97CA0');
+          p(28, 28, 8, 1, '#D97CA0');
+          p(40, 28, 8, 1, '#D97CA0');
+
+          // Crisp dappled blossom flecks for authentic Stardew Valley texture
+          const flecks: Array<[number, number, string]> = [
+            [11, 22, '#FFF2F6'], [14, 20, '#FFFFFF'], [18, 23, '#D97CA0'],
+            [22, 19, '#FFF2F6'], [26, 15, '#FFFFFF'], [30, 12, '#FFFFFF'],
+            [35, 11, '#FFFFFF'], [39, 15, '#FFF2F6'], [44, 18, '#D97CA0'],
+            [49, 21, '#FFF2F6'], [52, 24, '#D97CA0'], [24, 25, '#F7C9DA'],
+            [33, 24, '#FFFFFF'], [41, 25, '#F7C9DA'], [28, 21, '#D97CA0'],
+            [37, 20, '#D97CA0'], [31, 8, '#FFFFFF'], [20, 12, '#FFFFFF'],
+            [42, 12, '#FFFFFF'], [12, 26, '#F7C9DA'], [50, 26, '#F7C9DA'],
+          ];
+          for (const [fx, fy, col] of flecks) {
+            p(fx, fy, 1, 1, col);
+          }
+
+          // Delicate weeping sakura tendrils hanging gently from outer boughs
           const vines = [
-            { x: 18, y: 64, len: 12 },
-            { x: 26, y: 66, len: 10 },
-            { x: 40, y: 62, len: 8 },
-            { x: 88, y: 62, len: 8 },
-            { x: 102, y: 66, len: 11 },
-            { x: 110, y: 64, len: 13 },
+            { x: 9, y: 31, len: 7 },
+            { x: 13, y: 32, len: 5 },
+            { x: 50, y: 32, len: 6 },
+            { x: 54, y: 31, len: 7 },
           ];
           for (const v of vines) {
-            for (let dy = 0; dy < v.len; dy += 2) {
-              ctx.fillStyle = dy % 4 === 0 ? '#FFE6EE' : '#F2A4BE';
-              ctx.fillRect(v.x, v.y + dy, 2, 2);
+            for (let dy = 0; dy < v.len; dy += 1) {
+              p(v.x, v.y + dy, 1, 1, dy % 2 === 0 ? '#FFE6EE' : '#E89EB9');
             }
           }
 
-          // Scattered individual sakura flower dot highlights across the canopy
-          const dots: Array<[number, number, string]> = [
-            [24, 48, '#FFF5F8'],
-            [34, 42, '#D97CA0'],
-            [48, 32, '#FFF5F8'],
-            [58, 22, '#FFFFFF'],
-            [68, 16, '#FFFFFF'],
-            [78, 26, '#FFF5F8'],
-            [92, 34, '#D97CA0'],
-            [104, 48, '#FFF5F8'],
-            [56, 44, '#D97CA0'],
-            [72, 46, '#FFF5F8'],
-            [64, 34, '#FFF5F8'],
-            [44, 52, '#FFF5F8'],
-            [84, 52, '#FFF5F8'],
-          ];
-          for (const [dx, dy, col] of dots) {
-            ctx.fillStyle = col;
-            ctx.fillRect(dx, dy, 2, 2);
-          }
-
-          // Two tiny glowing warm paper lanterns hanging gracefully from the lower boughs!
+          // Two tiny glowing pixel paper lanterns hanging from the outer branches
           const lanterns = [
-            { x: 34, y: 62 },
-            { x: 94, y: 62 },
+            { x: 17, y: 32 },
+            { x: 44, y: 32 },
           ];
           for (const ln of lanterns) {
-            ctx.fillStyle = '#38201E';
-            ctx.fillRect(ln.x + 2, ln.y - 3, 1, 3);
-            ctx.fillRect(ln.x, ln.y, 5, 1);
-            ctx.fillRect(ln.x, ln.y + 6, 5, 1);
-            ctx.fillStyle = '#FFB6C9';
-            ctx.fillRect(ln.x - 1, ln.y + 1, 7, 5);
-            ctx.fillStyle = '#FFF2C9';
-            ctx.fillRect(ln.x + 1, ln.y + 1, 3, 5);
+            p(ln.x + 1, ln.y - 2, 1, 2, '#38201E');
+            p(ln.x, ln.y, 3, 1, '#38201E');
+            p(ln.x, ln.y + 4, 3, 1, '#38201E');
+            p(ln.x, ln.y + 1, 3, 3, '#FFF2C9');
+            p(ln.x + 1, ln.y + 2, 1, 1, '#FFFFFF');
           }
 
           tex.refresh();
@@ -346,23 +303,24 @@ export class AreaBuilder {
 
       const cherryTree = scene.add.image(
         GARDEN_CHERRY_TREE_POS.x,
-        GARDEN_CHERRY_TREE_POS.y + 28,
+        GARDEN_CHERRY_TREE_POS.y + 26,
         heroKey
       );
       cherryTree.setOrigin(0.5, 0.88);
+      cherryTree.setScale(2);
       cherryTree.setDepth(Math.round(GARDEN_CHERRY_TREE_POS.y + 18));
       objects.push(cherryTree);
 
       // Soft warm glow halos pulsing gently around the two hanging bough lanterns
       const boughLanternOffsets = [
-        { dx: -27, dy: -2 },
-        { dx: 33, dy: -2 },
+        { dx: -27, dy: 0 },
+        { dx: 27, dy: 0 },
       ];
       for (const off of boughLanternOffsets) {
         const lg = scene.add.circle(
           GARDEN_CHERRY_TREE_POS.x + off.dx,
           GARDEN_CHERRY_TREE_POS.y + off.dy,
-          15,
+          14,
           0xffd58a,
           0.26
         );
@@ -383,7 +341,7 @@ export class AreaBuilder {
       // Gentle majestic sway around the grounded roots
       scene.tweens.add({
         targets: cherryTree,
-        rotation: { from: -0.008, to: 0.008 },
+        rotation: { from: -0.006, to: 0.006 },
         duration: 3800,
         yoyo: true,
         repeat: -1,

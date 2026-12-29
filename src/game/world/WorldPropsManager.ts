@@ -32,22 +32,23 @@ export class WorldPropsManager {
   }
 
   private buildBedroomProps(scene: Phaser.Scene): void {
-    // 1. Soft woven pastel rug aligned exactly over the center floor rug tiles (cols 10..13, rows 6..8)
-    const rug = scene.add.image(192, 120, 'prop_bedroom_rug');
+    // Snug 16x11 cottage bedroom (256x176) — every prop snapped directly to real furniture!
+    // 1. Soft woven pastel rug aligned exactly over center rug tiles (cols 6..9, rows 4..7)
+    const rug = scene.add.image(128, 96, 'prop_bedroom_rug');
     rug.setDepth(1);
     this.objects.push(rug);
 
-    // 2. Framed pixel wall art symmetrically flanking the north wall center picture
-    const frameA = scene.add.image(152, 8, 'prop_wall_frame');
+    // 2. Framed pixel wall art symmetrically flanking the north center picture
+    const frameA = scene.add.image(104, 8, 'prop_wall_frame');
     frameA.setDepth(2);
-    const frameB = scene.add.image(232, 8, 'prop_wall_frame_b');
+    const frameB = scene.add.image(152, 8, 'prop_wall_frame_b');
     frameB.setDepth(2);
     this.objects.push(frameA, frameB);
 
-    // 3. Bedside lamp snapped cleanly onto the real NIGHTSTAND (col 4, row 2 -> 72, 40)
-    const lamp = scene.add.image(72, 30, 'prop_bedside_lamp');
+    // 3. Bedside lamp snapped onto the real NIGHTSTAND (col 3, row 2 -> 56, 30)
+    const lamp = scene.add.image(56, 26, 'prop_bedside_lamp');
     lamp.setDepth(42);
-    const lampGlow = scene.add.circle(72, 26, 22, 0xffd580, 0.24);
+    const lampGlow = scene.add.circle(56, 22, 20, 0xffd580, 0.24);
     lampGlow.setBlendMode(Phaser.BlendModes.ADD);
     lampGlow.setDepth(4);
     this.objects.push(lamp, lampGlow);
@@ -63,16 +64,16 @@ export class WorldPropsManager {
       })
     );
 
-    // 4. Vinyl record player snapped cleanly onto the real STUDY DESK (cols 17..18, row 2 -> 288, 34)
-    const vinyl = scene.add.image(288, 32, 'prop_vinyl_player');
+    // 4. Vinyl record player snapped onto the real STUDY DESK (cols 10..11, row 2 -> 176, 32)
+    const vinyl = scene.add.image(176, 32, 'prop_vinyl_player');
     vinyl.setDepth(42);
-    const discGlint = scene.add.circle(285, 29, 1.4, 0xe8d8f5, 0.85);
+    const discGlint = scene.add.circle(173, 29, 1.4, 0xe8d8f5, 0.85);
     discGlint.setDepth(43);
     this.objects.push(vinyl, discGlint);
     this.tweens.push(
       scene.tweens.add({
         targets: discGlint,
-        x: { from: 284, to: 289 },
+        x: { from: 172, to: 177 },
         alpha: { from: 0.3, to: 0.95 },
         duration: 900,
         yoyo: true,
@@ -81,12 +82,12 @@ export class WorldPropsManager {
       })
     );
 
-    // 5. Flickering warm candle snapped cleanly onto the real SMALL_TABLE (col 20, row 2 -> 328, 34)
-    const candle = scene.add.image(328, 32, 'prop_candle');
-    candle.setDepth(42);
-    const flame = scene.add.circle(328, 25, 1.5, 0xfff0a6, 0.95);
-    flame.setDepth(43);
-    const candleHalo = scene.add.circle(328, 26, 13, 0xffcf70, 0.22);
+    // 5. Flickering warm candle snapped onto the real SIDE CHEST (col 1, row 6 -> 24, 98)
+    const candle = scene.add.image(24, 96, 'prop_candle');
+    candle.setDepth(104);
+    const flame = scene.add.circle(24, 89, 1.5, 0xfff0a6, 0.95);
+    flame.setDepth(105);
+    const candleHalo = scene.add.circle(24, 90, 12, 0xffcf70, 0.22);
     candleHalo.setBlendMode(Phaser.BlendModes.ADD);
     candleHalo.setDepth(4);
     this.objects.push(candle, flame, candleHalo);
@@ -103,14 +104,14 @@ export class WorldPropsManager {
     );
 
     // 6. Sleeping cat cushion tucked cozily right beside the bed
-    const cushion = scene.add.image(72, 76, 'prop_cat_cushion');
-    cushion.setDepth(74);
+    const cushion = scene.add.image(56, 60, 'prop_cat_cushion');
+    cushion.setDepth(60);
     this.objects.push(cushion);
 
-    // 7. Symmetrical potted ferns flanking the south bedroom doorway
+    // 7. Symmetrical potted ferns flanking the south bedroom doorway (cols 7..8 -> 128)
     const doorPlants: Array<[number, number]> = [
-      [158, 224],
-      [226, 224],
+      [100, 152],
+      [156, 152],
     ];
     for (const [px, py] of doorPlants) {
       const p = scene.add.image(px, py, 'prop_fern_pot');

@@ -6,6 +6,7 @@ import { EndingSequence } from './components/EndingSequence.tsx';
 import { GateBanner } from './components/GateBanner.tsx';
 import { HudOverlay } from './components/HudOverlay.tsx';
 import type { InteractPromptState } from './components/HudOverlay.tsx';
+import { IntroModal } from './components/IntroModal.tsx';
 import { LetterPopup } from './components/LetterPopup.tsx';
 import { MainMenu } from './components/MainMenu.tsx';
 import { MemoryJournal } from './components/MemoryJournal.tsx';
@@ -72,6 +73,7 @@ export function App() {
   const [activeLetter, setActiveLetter] = useState<ActiveLetterState | null>(null);
   const [activeDate, setActiveDate] = useState<DateMomentState | null>(null);
   const [journalOpen, setJournalOpen] = useState(false);
+  const [introOpen, setIntroOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [endingCompleted, setEndingCompleted] = useState<boolean>(() =>
@@ -275,9 +277,9 @@ export function App() {
     };
   }, [clearGateBanner]);
 
-  // Synchronize 'dialog' pause reason cleanly for SettingsModal / ConfirmDialog / MemoryJournal.
+  // Synchronize 'dialog' pause reason cleanly for SettingsModal / ConfirmDialog / MemoryJournal / IntroModal.
   useEffect(() => {
-    const shouldPause = screen === 'playing' && (settingsOpen || confirmOpen || journalOpen);
+    const shouldPause = screen === 'playing' && (settingsOpen || confirmOpen || journalOpen || introOpen);
     if (shouldPause && !dialogPausedRef.current) {
       dialogPausedRef.current = true;
       gameEventBus.emit('game:pause-movement', { reason: 'dialog' });
@@ -285,7 +287,7 @@ export function App() {
       dialogPausedRef.current = false;
       gameEventBus.emit('game:resume-movement', { reason: 'dialog' });
     }
-  }, [confirmOpen, journalOpen, screen, settingsOpen]);
+  }, [confirmOpen, introOpen, journalOpen, screen, settingsOpen]);
 
   const dispatchStartOrContinue = useCallback(
     (type: 'game:start-new' | 'game:continue', save: SaveState) => {
@@ -317,6 +319,7 @@ export function App() {
     setCurrentArea('bedroom');
     setAreaName(AREAS.bedroom.name);
     setHasSave(true);
+    setIntroOpen(true);
     screenRef.current = 'playing';
     setScreen('playing');
 
@@ -343,6 +346,7 @@ export function App() {
     setAudioConfig(loaded.audio);
     audioManager.applyConfig(loaded.audio, false);
     setHasSave(true);
+    setIntroOpen(true);
     screenRef.current = 'playing';
     setScreen('playing');
 
@@ -365,6 +369,7 @@ export function App() {
     setCurrentArea('bedroom');
     setAreaName(AREAS.bedroom.name);
     setHasSave(true);
+    setIntroOpen(true);
     screenRef.current = 'playing';
     setScreen('playing');
 
@@ -578,6 +583,11 @@ export function App() {
           setActiveDate(null);
           gameEventBus.emit('date:close');
         }}
+      />
+
+      <IntroModal
+        open={introOpen}
+        onClose={() => setIntroOpen(false)}
       />
 
       <MemoryJournal

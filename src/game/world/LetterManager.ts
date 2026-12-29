@@ -4,7 +4,7 @@ import { TILE_SIZE } from '../../shared/areas.ts';
 import type { AreaId } from '../../shared/types.ts';
 import { SPRITESHEET_FRAMES, SPRITE_KEYS } from '../assets/assetConfig.ts';
 
-export const LETTER_PROXIMITY_RADIUS_PX = 24;
+export const LETTER_PROXIMITY_RADIUS_PX = 28;
 
 const LETTER_GLOW_KEY = 'alwcy_letter_glow_halo';
 
@@ -54,17 +54,19 @@ export class LetterManager {
       const y = def.tileY * TILE_SIZE + TILE_SIZE / 2;
       const collected = collectedIds.has(def.id);
 
-      // Soft pulsing glow halo underneath uncollected letters so they stand out on any surface
+      const isHidden = Boolean(def.hiddenLabel);
+
+      // Soft pulsing glow halo underneath uncollected letters / hidden furniture spots
       const glow = scene.add.image(x, y, LETTER_GLOW_KEY);
-      glow.setDisplaySize(28, 28);
+      glow.setDisplaySize(isHidden ? 20 : 28, isHidden ? 20 : 28);
       glow.setBlendMode(Phaser.BlendModes.ADD);
-      glow.setDepth(Math.round(y + 2));
-      glow.setAlpha(collected ? 0 : 0.42);
+      glow.setDepth(Math.round(y + 18));
+      glow.setAlpha(collected ? 0 : isHidden ? 0.32 : 0.42);
       glow.setVisible(!collected);
 
       const glowPulse = scene.tweens.add({
         targets: glow,
-        alpha: { from: 0.24, to: 0.56 },
+        alpha: { from: isHidden ? 0.12 : 0.24, to: isHidden ? 0.42 : 0.56 },
         scaleX: { from: glow.scaleX * 0.9, to: glow.scaleX * 1.18 },
         scaleY: { from: glow.scaleY * 0.9, to: glow.scaleY * 1.18 },
         duration: 1200 + (def.id % 4) * 180,
@@ -74,9 +76,10 @@ export class LetterManager {
       });
       this.tweens.push(glowPulse);
 
-      // Ground contact shadow beneath the envelope
-      const shadow = scene.add.ellipse(x, y + 6, 12, 4, 0x261620, 0.34);
+      // Ground contact shadow beneath visible outdoor envelopes only
+      const shadow = scene.add.ellipse(x, y + 6, 12, 4, 0x261620, isHidden ? 0 : 0.34);
       shadow.setDepth(Math.round(y + 3));
+      shadow.setVisible(!isHidden);
 
       const sprite = scene.add.sprite(
         x,
@@ -87,6 +90,7 @@ export class LetterManager {
           : SPRITESHEET_FRAMES.letter.uncollectedFrame
       );
       sprite.setDepth(Math.round(y + 6));
+      sprite.setVisible(!isHidden);
 
       const bob = scene.tweens.add({
         targets: sprite,
@@ -100,14 +104,17 @@ export class LetterManager {
 
       const indicator = scene.add.sprite(
         x,
-        y - 12,
+        isHidden ? y - 6 : y - 12,
         SPRITE_KEYS.particles,
-        collected
+        isHidden
           ? SPRITESHEET_FRAMES.particles.sparkleFrame
-          : SPRITESHEET_FRAMES.particles.alertFrame
+          : collected
+            ? SPRITESHEET_FRAMES.particles.sparkleFrame
+            : SPRITESHEET_FRAMES.particles.alertFrame
       );
-      indicator.setDepth(Math.round(y + 20));
-      indicator.setScale(collected ? 0.65 : 0.78);
+      indicator.setDepth(Math.round(y + 24));
+      indicator.setScale(isHidden ? 0.62 : collected ? 0.65 : 0.78);
+      indicator.setTint(isHidden ? 0xffe89e : 0xffffff);
       indicator.setAlpha(collected ? 0 : 0.95);
       indicator.setVisible(!collected);
 

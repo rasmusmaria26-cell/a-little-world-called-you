@@ -15,50 +15,58 @@ export interface LetterDefinition {
   tileX: number;
   tileY: number;
   message: string;
+  /** Optional furniture/spot name when hidden inside drawers, cupboards, etc. */
+  hiddenLabel?: string;
 }
 
 export const LETTERS: readonly LetterDefinition[] = [
-  // The Little Bedroom (6 letters: 1–6, map 24x16)
+  // The Little Bedroom (6 letters hidden inside cozy furniture! Map 16x11)
   {
     id: 1,
     area: 'bedroom',
-    tileX: 6,
-    tileY: 5,
+    tileX: 1.5,
+    tileY: 2.3,
+    hiddenLabel: 'Bed Pillow',
     message: 'Another year, another reason to love you more.',
   },
   {
     id: 2,
     area: 'bedroom',
-    tileX: 16,
-    tileY: 5,
+    tileX: 3,
+    tileY: 2.3,
+    hiddenLabel: 'Nightstand Drawer',
     message: 'Being with you is my favourite part of life.',
   },
   {
     id: 3,
     area: 'bedroom',
-    tileX: 5,
-    tileY: 11,
+    tileX: 6.5,
+    tileY: 2.3,
+    hiddenLabel: 'Bookshelf',
     message: "Can't imagine my life without you.",
   },
   {
     id: 4,
     area: 'bedroom',
-    tileX: 12,
-    tileY: 10,
+    tileX: 10.5,
+    tileY: 2.3,
+    hiddenLabel: 'Desk Drawer',
     message: 'Dependable and trust-worthy, my go to person.',
   },
   {
     id: 5,
     area: 'bedroom',
-    tileX: 19,
-    tileY: 9,
+    tileX: 13.5,
+    tileY: 2.3,
+    hiddenLabel: 'Wardrobe Cupboard',
     message: 'Every day, I want to spend with you.',
   },
   {
     id: 6,
     area: 'bedroom',
-    tileX: 18,
-    tileY: 13,
+    tileX: 1.5,
+    tileY: 6.2,
+    hiddenLabel: 'Side Chest',
     message: 'Forever, I want you by my side.',
   },
 

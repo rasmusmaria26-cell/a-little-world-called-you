@@ -258,6 +258,7 @@ export class WorldScene extends Phaser.Scene {
       if (nearbyLetter) {
         const letterId = nearbyLetter.def.id;
         const alreadyCollected = this.currentSave.collectedLetterIds.includes(letterId);
+        const spotName = nearbyLetter.def.hiddenLabel;
         this.setNearbyTargetAndPrompt(
           {
             kind: 'letter',
@@ -265,9 +266,13 @@ export class WorldScene extends Phaser.Scene {
             x: nearbyLetter.x,
             y: nearbyLetter.y,
           },
-          alreadyCollected
-            ? `Press E to re-read Letter #${letterId}`
-            : `Press E to read Letter #${letterId}`
+          spotName
+            ? alreadyCollected
+              ? `Press E to re-read ${spotName} (#${letterId})`
+              : `Press E to check ${spotName}`
+            : alreadyCollected
+              ? `Press E to re-read Letter #${letterId}`
+              : `Press E to read Letter #${letterId}`
         );
 
         if (interactPressed) {
@@ -722,7 +727,7 @@ export class WorldScene extends Phaser.Scene {
             this.boatManager.rockBoat(this);
           }
         } else if (dateId === 'bedroom_tea' && actionId === 'play_music') {
-          this.dateSceneEnhancer.playMusicNotes(this, 192, 120);
+          this.dateSceneEnhancer.playMusicNotes(this, 128, 88);
         } else if (dateId === 'meadow_picnic') {
           if (actionId === 'share_cupcake' || actionId === 'butterflies') {
             this.wildlifeManager.gatherBirdsNear(this, 312, 264);

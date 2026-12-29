@@ -93,9 +93,12 @@ export class DateSpotManager {
   public startDateHearts(
     scene: Phaser.Scene,
     boy: Phaser.GameObjects.Sprite | null,
-    girl: Phaser.GameObjects.Sprite | null
+    girl: Phaser.GameObjects.Sprite | null,
+    originOverride?: { x: number; y: number }
   ): void {
     this.stopDateHearts();
+    const ox = originOverride?.x ?? this.worldX;
+    const oy = originOverride?.y ?? this.worldY;
 
     // Gentle cozy breathing/sway choreography so characters feel alive during dates!
     if (boy && boy.active) {
@@ -125,8 +128,8 @@ export class DateSpotManager {
     }
 
     const spawn = () => {
-      const hx = this.worldX + (Math.random() - 0.5) * 32;
-      const hy = this.worldY - 10;
+      const hx = ox + (Math.random() - 0.5) * 32;
+      const hy = oy - 10;
       const h = scene.add.sprite(
         hx,
         hy,
@@ -166,11 +169,12 @@ export class DateSpotManager {
     scene: Phaser.Scene,
     actionId: string,
     boy: Phaser.GameObjects.Sprite | null,
-    girl: Phaser.GameObjects.Sprite | null
+    girl: Phaser.GameObjects.Sprite | null,
+    originOverride?: { x: number; y: number }
   ): void {
     if (!this.spot) return;
-    const cx = this.worldX;
-    const cy = this.worldY;
+    const cx = originOverride?.x ?? this.worldX;
+    const cy = originOverride?.y ?? this.worldY;
 
     // Cute synchronized happy hop for any action
     const hopActor = (actor: Phaser.GameObjects.Sprite | null, dx = 0) => {
@@ -311,6 +315,13 @@ export class DateSpotManager {
         hopActor(boy, 0);
         hopActor(girl, 0);
         spawnBurst(14, [0xfff0b3, 0xd8b7d8, 0xcad8ff], 36);
+        break;
+      }
+
+      case 'release_lantern': {
+        hopActor(boy, 0);
+        hopActor(girl, 0);
+        spawnBurst(10, [0xffdf8f, 0xfff4c2, 0xffb870], 26);
         break;
       }
 

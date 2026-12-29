@@ -29,6 +29,11 @@ import { Player } from '../entities/Player.ts';
 import { InputController } from '../systems/InputController.ts';
 import { AmbientEffects } from '../world/AmbientEffects.ts';
 import { AreaBuilder } from '../world/AreaBuilder.ts';
+import {
+  BOAT_CENTER_WORLD,
+  BOAT_SHORE_EXIT_WORLD,
+  BoatManager,
+} from '../world/BoatManager.ts';
 import { DateSpotManager } from '../world/DateSpotManager.ts';
 import { EndingManager } from '../world/EndingManager.ts';
 import { LetterManager, LETTER_PROXIMITY_RADIUS_PX } from '../world/LetterManager.ts';
@@ -65,9 +70,11 @@ export class WorldScene extends Phaser.Scene {
   private treeOverlay = new TreeOverlay();
   private wildlifeManager = new WildlifeManager();
   private dateSpotManager = new DateSpotManager();
+  private boatManager = new BoatManager();
   private moonSkyLayer = new MoonSkyLayer();
   private letterManager = new LetterManager();
   private activeDateId: string | null = null;
+  private isBoatTransitioning = false;
   private endingManager = new EndingManager();
 
   private activePauseReasons = new Set<PauseReason>(['menu']);
@@ -261,7 +268,11 @@ export class WorldScene extends Phaser.Scene {
 
         if (interactPressed) {
           this.openLetter(letterId);
-          this.player.updateDepth();
+          if (this.activeDateId === 'lake_moon' && !this.isBoatTransitioning) {
+      this.boatManager.syncRidersWithBob(this.player, this.companion);
+    }
+
+    this.player.updateDepth();
           this.syncPositionPersistence(time);
           return;
         }
@@ -300,7 +311,11 @@ export class WorldScene extends Phaser.Scene {
           } else {
             this.triggerBirthdayGift();
           }
-          this.player.updateDepth();
+          if (this.activeDateId === 'lake_moon' && !this.isBoatTransitioning) {
+      this.boatManager.syncRidersWithBob(this.player, this.companion);
+    }
+
+    this.player.updateDepth();
           this.syncPositionPersistence(time);
           return;
         }
@@ -341,26 +356,38 @@ export class WorldScene extends Phaser.Scene {
               );
               this.companion.updateDepth();
             }
+            if (this.isBoatTransitioning) return;
             this.activeDateId = nearbyDate.spot.id;
-            this.dateSpotManager.startDateHearts(this, this.player, this.companion);
             const cam = this.cameras.main;
             cam.stopFollow();
             if (nearbyDate.spot.id === 'lake_moon') {
+              this.isBoatTransitioning = true;
               const area = AREAS[this.currentAreaId];
               const vw = Math.max(1, this.scale.width);
               const vh = Math.max(1, this.scale.height);
               // Expand vertical bounds temporarily so the starry night sky + giant moon live inside the real Lake scene
               cam.setBounds(0, -180, area.widthPx, area.heightPx + 180);
               const dateZoom = Math.max(vw / 440, vh / 290);
-              this.moonSkyLayer.show(this, nearbyDate.x);
-              cam.pan(nearbyDate.x, 92, 950, 'Sine.easeInOut');
+              this.moonSkyLayer.show(this, BOAT_CENTER_WORLD.x);
+              // Smoothly sail boat with both characters from west dock out to center of the upper lake!
+              this.boatManager.sailToCenter(this, this.player, this.companion, () => {
+                this.isBoatTransitioning = false;
+                this.dateSpotManager.startDateHearts(
+                  this,
+                  this.player,
+                  this.companion,
+                  BOAT_CENTER_WORLD
+                );
+              });
+              cam.pan(BOAT_CENTER_WORLD.x, 78, 2100, 'Sine.easeInOut');
               this.tweens.add({
                 targets: cam,
                 zoom: dateZoom,
-                duration: 950,
+                duration: 2100,
                 ease: 'Sine.easeInOut',
               });
             } else {
+              this.dateSpotManager.startDateHearts(this, this.player, this.companion);
               // Gently zoom closer & shift couple into upper screen so the compact bottom date bar never hides them
               cam.pan(nearbyDate.x, nearbyDate.y + 24, 420, 'Sine.easeInOut');
               this.tweens.add({
@@ -386,7 +413,11 @@ export class WorldScene extends Phaser.Scene {
               message: `Collect all ${TOTAL_LETTERS} letters to enjoy ${nearbyDate.spot.title} together ♥`,
             });
           }
-          this.player.updateDepth();
+          if (this.activeDateId === 'lake_moon' && !this.isBoatTransitioning) {
+      this.boatManager.syncRidersWithBob(this.player, this.companion);
+    }
+
+    this.player.updateDepth();
           this.syncPositionPersistence(time);
           return;
         }
@@ -401,6 +432,10 @@ export class WorldScene extends Phaser.Scene {
       if (transitioned) {
         return;
       }
+    }
+
+    if (this.activeDateId === 'lake_moon' && !this.isBoatTransitioning) {
+      this.boatManager.syncRidersWithBob(this.player, this.companion);
     }
 
     this.player.updateDepth();
@@ -656,10 +691,17 @@ export class WorldScene extends Phaser.Scene {
 
     this.unsubscribers.push(
       gameEventBus.on('date:action', ({ dateId, actionId }) => {
-        if (dateId === 'lake_moon' && actionId === 'make_wish') {
-          this.moonSkyLayer.playShootingStars(this, 344);
+        const origin = dateId === 'lake_moon' ? this.boatManager.getPosition() : undefined;
+        if (dateId === 'lake_moon') {
+          if (actionId === 'make_wish') {
+            this.moonSkyLayer.playShootingStars(this, BOAT_CENTER_WORLD.x);
+          } else if (actionId === 'release_lantern') {
+            this.boatManager.releaseFloatingLantern(this);
+          } else if (actionId === 'hold_hands') {
+            this.boatManager.rockBoat(this);
+          }
         }
-        this.dateSpotManager.playDateAction(this, actionId, this.player, this.companion);
+        this.dateSpotManager.playDateAction(this, actionId, this.player, this.companion, origin);
       })
     );
 
@@ -668,11 +710,32 @@ export class WorldScene extends Phaser.Scene {
         const wasMoonDate = this.activeDateId === 'lake_moon';
         this.activeDateId = null;
         this.dateSpotManager.stopDateHearts();
-        if (wasMoonDate) {
-          this.moonSkyLayer.fadeOutAndDestroy(this);
-        }
         this.player?.setScale(1, 1);
         this.companion?.setScale(1, 1);
+
+        if (wasMoonDate) {
+          this.isBoatTransitioning = true;
+          this.moonSkyLayer.fadeOutAndDestroy(this);
+          this.boatManager.sailBackToDock(this, this.player, this.companion, () => {
+            this.isBoatTransitioning = false;
+            if (this.player) {
+              this.player.placeAt(BOAT_SHORE_EXIT_WORLD.x, BOAT_SHORE_EXIT_WORLD.y, 'right');
+              this.player.setDepth(this.player.y);
+            }
+            if (this.companion && this.player) {
+              this.companion.resetBehind(this.player);
+            }
+            this.activePauseReasons.delete('dialog');
+            this.syncPauseState();
+            this.updateCameraZoom();
+            if (this.player) {
+              this.cameras.main.startFollow(this.player, true, 1, 1);
+            }
+          });
+          this.cameras.main.pan(BOAT_SHORE_EXIT_WORLD.x, BOAT_SHORE_EXIT_WORLD.y, 1850, 'Sine.easeInOut');
+          return;
+        }
+
         this.activePauseReasons.delete('dialog');
         this.syncPauseState();
         this.updateCameraZoom();
@@ -774,6 +837,9 @@ export class WorldScene extends Phaser.Scene {
       this.currentSave.endingCompleted ||
         this.currentSave.collectedLetterIds.length >= TOTAL_LETTERS
     );
+    if (areaId === 'lake') {
+      this.boatManager.spawn(this);
+    }
     this.letterManager.spawnForArea(this, areaId, collectedSet);
     this.endingManager.attach(
       this,
@@ -920,8 +986,10 @@ export class WorldScene extends Phaser.Scene {
     this.treeOverlay.destroy();
     this.wildlifeManager.destroy();
     this.dateSpotManager.destroy();
+    this.boatManager.destroy();
     this.moonSkyLayer.destroy();
     this.activeDateId = null;
+    this.isBoatTransitioning = false;
     this.worldAtmosphere.destroy(this);
     this.letterManager.destroy();
     this.endingManager.destroy();

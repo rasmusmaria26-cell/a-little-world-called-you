@@ -66,6 +66,9 @@ export function buildLakeMapDefinition(): AreaMapDefinition {
   }
   groundData[7][14] = T.SHORE_PATH;
   groundData[8][14] = T.SHORE_PATH;
+  groundData[9][14] = T.SHORE_PATH;
+  groundData[9][15] = T.BRIDGE_DECK;
+  groundData[10][14] = T.SHORE_PATH;
   for (let r = 14; r <= 22; r += 1) {
     groundData[r][11] = T.SHORE_PATH;
   }

@@ -7,6 +7,7 @@ export interface DateActionDefinition {
     | 'share_cupcake'
     | 'butterflies'
     | 'make_wish'
+    | 'release_lantern'
     | 'petal_shower'
     | 'cuddle';
   label: string;
@@ -78,23 +79,28 @@ export const DATE_SPOTS: readonly DateSpotDefinition[] = [
   {
     id: 'lake_moon',
     area: 'lake',
-    title: 'Moon-Watching on the Bridge',
-    tileX: 21,
-    tileY: 13,
-    boyPos: { x: 20 * 16 + 12, y: 13 * 16 + 10, facing: 'up' },
-    girlPos: { x: 21 * 16 + 20, y: 13 * 16 + 10, facing: 'up' },
+    title: 'Moonlight Boat Ride',
+    tileX: 15,
+    tileY: 9,
+    boyPos: { x: 260, y: 148, facing: 'up' },
+    girlPos: { x: 272, y: 148, facing: 'up' },
     message:
-      'Right here on the wooden bridge, watching the moonlight shimmer on the water with my favorite person.',
+      'Drifting across the quiet lake in our little boat, watching the moon shimmer on the water together.',
     actions: [
       {
         id: 'make_wish',
         label: 'Make a Wish',
-        reaction: 'A shooting star! I already know who I wished for ♥',
+        reaction: 'A shooting star! I already know who I wished for',
+      },
+      {
+        id: 'release_lantern',
+        label: 'Release Lantern',
+        reaction: 'Watching our warm lantern float straight up to the moon.',
       },
       {
         id: 'hold_hands',
         label: 'Hold Hands',
-        reaction: 'Side by side under the quiet moonlit sky.',
+        reaction: 'Side by side beneath the quiet moonlit sky.',
       },
     ],
   },

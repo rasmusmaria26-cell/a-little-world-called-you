@@ -36,6 +36,13 @@ export interface GameEvents {
     originX?: number;
     originY?: number;
   };
+  'date:open': {
+    dateId: string;
+    title: string;
+    area: AreaId;
+    message: string;
+  };
+  'date:close': undefined;
   'gift:triggered': undefined;
   'ending:ready': undefined;
 }

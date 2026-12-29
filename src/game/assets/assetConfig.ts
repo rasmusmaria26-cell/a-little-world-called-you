@@ -42,6 +42,8 @@ export const SPRITE_KEYS = {
   treeSakuraSmall: 'tree_sakura_small',
   bird: 'bird',
   fish: 'fish',
+  picnicBlanket: 'picnic_blanket',
+  teaTray: 'tea_tray',
   particles: 'particles',
   butterfly: 'butterfly',
 } as const;

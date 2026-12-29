@@ -13,6 +13,7 @@ export const AUDIO_STORAGE_KEY = 'alwcy_audio_v1';
 export const DEFAULT_AUDIO_CONFIG: AudioConfig = {
   muted: false,
   volume: 0.7,
+  ambienceVolume: 0.45,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -26,7 +27,10 @@ export function sanitizeAudioConfig(raw: unknown, fallback: AudioConfig = DEFAUL
   const muted = typeof raw.muted === 'boolean' ? raw.muted : fallback.muted;
   const rawVolume = typeof raw.volume === 'number' && Number.isFinite(raw.volume) ? raw.volume : fallback.volume;
   const volume = Math.min(1, Math.max(0, Math.round(rawVolume * 100) / 100));
-  return { muted, volume };
+  const fallbackAmb = fallback.ambienceVolume ?? 0.45;
+  const rawAmb = typeof raw.ambienceVolume === 'number' && Number.isFinite(raw.ambienceVolume) ? raw.ambienceVolume : fallbackAmb;
+  const ambienceVolume = Math.min(1, Math.max(0, Math.round(rawAmb * 100) / 100));
+  return { muted, volume, ambienceVolume };
 }
 
 export function loadAudioConfig(): AudioConfig {

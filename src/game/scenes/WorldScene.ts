@@ -29,6 +29,7 @@ import { Player } from '../entities/Player.ts';
 import { InputController } from '../systems/InputController.ts';
 import { AmbientEffects } from '../world/AmbientEffects.ts';
 import { AreaBuilder } from '../world/AreaBuilder.ts';
+import { DateSpotManager } from '../world/DateSpotManager.ts';
 import { EndingManager } from '../world/EndingManager.ts';
 import { LetterManager, LETTER_PROXIMITY_RADIUS_PX } from '../world/LetterManager.ts';
 import { TreeOverlay } from '../world/TreeOverlay.ts';
@@ -62,6 +63,7 @@ export class WorldScene extends Phaser.Scene {
   private worldAtmosphere = new WorldAtmosphere();
   private treeOverlay = new TreeOverlay();
   private wildlifeManager = new WildlifeManager();
+  private dateSpotManager = new DateSpotManager();
   private letterManager = new LetterManager();
   private endingManager = new EndingManager();
 
@@ -216,6 +218,7 @@ export class WorldScene extends Phaser.Scene {
     this.screenState = 'playing';
     this.syncPauseState();
     audioManager.playBgm(AREAS[this.currentSave.currentArea].musicKey);
+    audioManager.playAmbience(this.getAmbienceForArea(this.currentSave.currentArea));
   }
 
   public update(time: number, delta: number): void {
@@ -300,11 +303,75 @@ export class WorldScene extends Phaser.Scene {
         }
       }
 
+      // Priority 2.5: Post-game cute couple date spot
+      const nearbyDate =
+        !nearbyLetter && !giftNearby && this.player
+          ? this.dateSpotManager.getNearbySpot(this.player.x, this.player.y)
+          : null;
+
+      if (nearbyDate) {
+        const unlocked = this.currentSave.endingCompleted;
+        this.setNearbyTargetAndPrompt(
+          { kind: 'gate', x: nearbyDate.x, y: nearbyDate.y },
+          unlocked
+            ? `Press E — ${nearbyDate.spot.title} ♥`
+            : `${nearbyDate.spot.title} (unlocks after 26 letters)`
+        );
+        if (interactPressed) {
+          if (unlocked) {
+            this.activePauseReasons.add('dialog');
+            this.syncPauseState();
+            this.player.placeAt(nearbyDate.spot.boyPos.x, nearbyDate.spot.boyPos.y, nearbyDate.spot.boyPos.facing);
+            this.ensureCompanion(false);
+            if (this.companion) {
+              this.companion.setPosition(nearbyDate.spot.girlPos.x, nearbyDate.spot.girlPos.y);
+              this.companion.setFrame(
+                nearbyDate.spot.girlPos.facing === 'left'
+                  ? 3
+                  : nearbyDate.spot.girlPos.facing === 'right'
+                    ? 6
+                    : nearbyDate.spot.girlPos.facing === 'up'
+                      ? 9
+                      : 0
+              );
+              this.companion.updateDepth();
+            }
+            this.dateSpotManager.startDateHearts(this);
+            // Gently zoom closer for the cozy date moment
+            const cam = this.cameras.main;
+            this.tweens.add({
+              targets: cam,
+              zoom: cam.zoom * 1.18,
+              duration: 500,
+              ease: 'Sine.easeInOut',
+            });
+            audioManager.playSfx('sfx_letter_collect');
+            gameEventBus.emit('date:open', {
+              dateId: nearbyDate.spot.id,
+              title: nearbyDate.spot.title,
+              area: nearbyDate.spot.area,
+              message: nearbyDate.spot.message,
+            });
+          } else {
+            audioManager.playSfx('sfx_gate_locked');
+            gameEventBus.emit('world:gate-locked', {
+              targetArea: nearbyDate.spot.area,
+              requiredCount: TOTAL_LETTERS,
+              currentCount: this.currentSave.collectedLetterIds.length,
+              message: `Collect all ${TOTAL_LETTERS} letters to enjoy ${nearbyDate.spot.title} together ♥`,
+            });
+          }
+          this.player.updateDepth();
+          this.syncPositionPersistence(time);
+          return;
+        }
+      }
+
       // Priority 3: Area gates (passages & locked warnings)
       const transitioned = this.processGates(
         time,
         interactPressed,
-        nearbyLetter !== null || giftNearby
+        nearbyLetter !== null || giftNearby || nearbyDate !== null
       );
       if (transitioned) {
         return;
@@ -481,6 +548,7 @@ export class WorldScene extends Phaser.Scene {
       facing: spawn.facing,
     });
     audioManager.playBgm(AREAS[targetArea].musicKey);
+    audioManager.playAmbience(this.getAmbienceForArea(targetArea));
     this.flushPositionSave();
   }
 
@@ -527,6 +595,7 @@ export class WorldScene extends Phaser.Scene {
         this.screenState = 'menu';
         this.syncPauseState();
         audioManager.stopBgm();
+        audioManager.stopAmbience();
       })
     );
 
@@ -561,6 +630,15 @@ export class WorldScene extends Phaser.Scene {
     );
 
     this.unsubscribers.push(
+      gameEventBus.on('date:close', () => {
+        this.dateSpotManager.stopDateHearts();
+        this.activePauseReasons.delete('dialog');
+        this.syncPauseState();
+        this.updateCameraZoom();
+      })
+    );
+
+    this.unsubscribers.push(
       gameEventBus.on('debug:teleport-area', (areaId) => {
         const spawn = AREAS[areaId].defaultSpawn;
         audioManager.playSfx('sfx_area_transition');
@@ -570,6 +648,7 @@ export class WorldScene extends Phaser.Scene {
           facing: spawn.facing,
         });
         audioManager.playBgm(AREAS[areaId].musicKey);
+        audioManager.playAmbience(this.getAmbienceForArea(areaId));
         this.flushPositionSave();
       })
     );
@@ -645,6 +724,7 @@ export class WorldScene extends Phaser.Scene {
     this.ambientEffects.buildForArea(this, areaId, mapDef);
     this.treeOverlay.buildForArea(this, areaId);
     this.wildlifeManager.buildForArea(this, areaId, mapDef);
+    this.dateSpotManager.spawnForArea(this, areaId, this.currentSave.endingCompleted);
     this.letterManager.spawnForArea(this, areaId, collectedSet);
     this.endingManager.attach(
       this,
@@ -790,6 +870,7 @@ export class WorldScene extends Phaser.Scene {
     this.ambientEffects.destroy();
     this.treeOverlay.destroy();
     this.wildlifeManager.destroy();
+    this.dateSpotManager.destroy();
     this.worldAtmosphere.destroy(this);
     this.letterManager.destroy();
     this.endingManager.destroy();
@@ -950,7 +1031,15 @@ export class WorldScene extends Phaser.Scene {
     this.worldAtmosphere.syncActors(this, this.player, this.companion);
   }
 
+  private getAmbienceForArea(areaId: AreaId): 'amb_meadow' | 'amb_lake' | 'amb_garden' | null {
+    if (areaId === 'meadow') return 'amb_meadow';
+    if (areaId === 'lake') return 'amb_lake';
+    if (areaId === 'garden') return 'amb_garden';
+    return null;
+  }
+
   private syncCompanion(): void {
+    this.dateSpotManager.setUnlocked(this.currentSave.endingCompleted);
     if (this.currentSave.endingCompleted && this.endingWorldPhase !== 'animating') {
       this.ensureCompanion(false);
     } else if (this.companion) {

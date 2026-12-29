@@ -6,6 +6,8 @@ export type PaletteKey = 'warm' | 'meadow' | 'night' | 'romantic';
 
 export type BgmTrackKey = 'bgm_bedroom' | 'bgm_meadow' | 'bgm_lake' | 'bgm_garden';
 
+export type AmbienceKey = 'amb_meadow' | 'amb_lake' | 'amb_garden';
+
 export type SfxKey =
   | 'sfx_letter_collect'
   | 'sfx_ui_click'
@@ -49,6 +51,7 @@ export interface AreaDefinition {
 export interface AudioConfig {
   muted: boolean;
   volume: number;
+  ambienceVolume?: number;
 }
 
 export interface SaveState {

@@ -37,6 +37,14 @@ export function SettingsModal({
     onAudioChange(updated);
   };
 
+  const handleAmbienceChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const raw = Number.parseFloat(event.target.value);
+    const nextAmb = Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 0.45;
+    audioManager.unlock();
+    const updated = audioManager.setAmbienceVolume(nextAmb);
+    onAudioChange(updated);
+  };
+
   const handleClose = () => {
     audioManager.unlock();
     audioManager.playSfx('sfx_ui_click');
@@ -44,6 +52,7 @@ export function SettingsModal({
   };
 
   const volumePercent = Math.round(audioConfig.volume * 100);
+  const ambiencePercent = Math.round((audioConfig.ambienceVolume ?? 0.45) * 100);
 
   return (
     <AnimatePresence>
@@ -124,6 +133,32 @@ export function SettingsModal({
                   value={audioConfig.volume}
                   onChange={handleVolumeChange}
                   className="h-2.5 w-full cursor-pointer accent-[#D9A86C]"
+                />
+              </div>
+
+              {/* Nature & Birds Ambience Slider */}
+              <div className="rounded-xl border border-[#A9C7B5]/70 bg-[#C6D8A7]/25 px-4 py-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <label
+                    htmlFor="audio-ambience-slider"
+                    className="text-sm font-bold text-[#4A4039]"
+                  >
+                    Nature &amp; Birds
+                  </label>
+                  <span className="text-xs font-bold text-[#4A4039]/80">
+                    {ambiencePercent}%
+                  </span>
+                </div>
+                <input
+                  id="audio-ambience-slider"
+                  data-testid="audio-ambience-slider"
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={audioConfig.ambienceVolume ?? 0.45}
+                  onChange={handleAmbienceChange}
+                  className="h-2.5 w-full cursor-pointer accent-[#A9C7B5]"
                 />
               </div>
 

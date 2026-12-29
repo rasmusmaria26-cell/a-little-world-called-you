@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { audioManager } from './audio/AudioManager.ts';
 import { ConfirmDialog } from './components/ConfirmDialog.tsx';
+import { DateMomentPopup, type DateMomentState } from './components/DateMomentPopup.tsx';
 import { EndingSequence } from './components/EndingSequence.tsx';
 import { GateBanner } from './components/GateBanner.tsx';
 import { HudOverlay } from './components/HudOverlay.tsx';
@@ -69,6 +70,7 @@ export function App() {
   );
 
   const [activeLetter, setActiveLetter] = useState<ActiveLetterState | null>(null);
+  const [activeDate, setActiveDate] = useState<DateMomentState | null>(null);
   const [journalOpen, setJournalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -239,12 +241,22 @@ export function App() {
     const unsubEndingReady = gameEventBus.on('ending:ready', () => {
       clearGateBanner();
       setActiveLetter(null);
+      setActiveDate(null);
       setSettingsOpen(false);
       setConfirmOpen(false);
       setInteractPrompt({ visible: false, kind: null, label: '' });
       setEndingCompleted(true);
       screenRef.current = 'ending';
       setScreen('ending');
+    });
+
+    const unsubDateOpen = gameEventBus.on('date:open', (payload) => {
+      clearGateBanner();
+      setActiveDate({
+        dateId: payload.dateId,
+        title: payload.title,
+        message: payload.message,
+      });
     });
 
     return () => {
@@ -255,6 +267,7 @@ export function App() {
       unsubLetter();
       unsubGiftTriggered();
       unsubEndingReady();
+      unsubDateOpen();
       if (gateBannerTimerRef.current !== null) {
         window.clearTimeout(gateBannerTimerRef.current);
         gateBannerTimerRef.current = null;
@@ -417,6 +430,16 @@ export function App() {
         return;
       }
 
+      if (activeDate !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        audioManager.unlock();
+        audioManager.playSfx('sfx_ui_click');
+        setActiveDate(null);
+        gameEventBus.emit('date:close');
+        return;
+      }
+
       if (activeLetter !== null) {
         event.preventDefault();
         event.stopPropagation();
@@ -430,7 +453,7 @@ export function App() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [activeLetter, confirmOpen, handleCloseLetter, journalOpen, settingsOpen]);
+  }, [activeDate, activeLetter, confirmOpen, handleCloseLetter, journalOpen, settingsOpen]);
 
   const handleDebugTeleport = useCallback((areaId: AreaId) => {
     setActiveLetter(null);
@@ -494,7 +517,7 @@ export function App() {
     gameEventBus.emit('debug:trigger-ending');
   }, []);
 
-  const anyModalOpen = activeLetter !== null || settingsOpen || confirmOpen || journalOpen;
+  const anyModalOpen = activeLetter !== null || activeDate !== null || settingsOpen || confirmOpen || journalOpen;
   const showHud = screen === 'playing';
   const showOrientationHint =
     screen === 'playing' && isPortrait && !orientationDismissed && !anyModalOpen;
@@ -546,7 +569,15 @@ export function App() {
         originX={activeLetter?.originX}
         originY={activeLetter?.originY}
         onClose={handleCloseLetter}
-        isTopModal={!confirmOpen && !settingsOpen && !journalOpen}
+        isTopModal={!confirmOpen && !settingsOpen && !journalOpen && !activeDate}
+      />
+
+      <DateMomentPopup
+        moment={activeDate}
+        onClose={() => {
+          setActiveDate(null);
+          gameEventBus.emit('date:close');
+        }}
       />
 
       <MemoryJournal

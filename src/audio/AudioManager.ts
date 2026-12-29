@@ -1,10 +1,11 @@
 import { loadAudioConfig, sanitizeAudioConfig, saveAudioConfig } from '../shared/saveSystem.ts';
-import type { AudioConfig, BgmTrackKey, SfxKey } from '../shared/types.ts';
+import type { AmbienceKey, AudioConfig, BgmTrackKey, SfxKey } from '../shared/types.ts';
 
 export interface AudioStatus {
   unlocked: boolean;
   muted: boolean;
   volume: number;
+  ambienceVolume: number;
   currentTrack: BgmTrackKey | null;
 }
 
@@ -46,12 +47,17 @@ export class AudioManager {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private bgmGain: GainNode | null = null;
+  private ambGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
 
   private bufferCache = new Map<string, AudioBuffer>();
   private loadingPromises = new Map<string, Promise<boolean>>();
 
   private activeBgmSource: AudioBufferSourceNode | null = null;
+  private activeAmbSource: AudioBufferSourceNode | null = null;
+  private activeAmbKey: AmbienceKey | null = null;
+  private pendingAmbKey: AmbienceKey | null = null;
+  private birdChirpTimerId: ReturnType<typeof setInterval> | null = null;
   private fallbackTimerId: ReturnType<typeof setInterval> | null = null;
   private fallbackNoteIndex = 0;
   private activeFallbackOscs = new Set<OscillatorNode>();
@@ -82,18 +88,22 @@ export class AudioManager {
       const ctx = new AudioCtx();
       const master = ctx.createGain();
       const bgm = ctx.createGain();
+      const amb = ctx.createGain();
       const sfx = ctx.createGain();
 
       bgm.gain.value = 0.55;
+      amb.gain.value = this.config.ambienceVolume ?? 0.45;
       sfx.gain.value = 0.85;
 
       bgm.connect(master);
+      amb.connect(master);
       sfx.connect(master);
       master.connect(ctx.destination);
 
       this.ctx = ctx;
       this.masterGain = master;
       this.bgmGain = bgm;
+      this.ambGain = amb;
       this.sfxGain = sfx;
 
       this.applyMasterGain();
@@ -133,6 +143,11 @@ export class AudioManager {
       this.pendingTrack = null;
       this.playBgm(trackToStart);
     }
+    if (this.pendingAmbKey) {
+      const amb = this.pendingAmbKey;
+      this.pendingAmbKey = null;
+      this.playAmbience(amb);
+    }
   }
 
   async loadAudioBuffer(key: string, url: string): Promise<boolean> {
@@ -163,6 +178,14 @@ export class AudioManager {
         ) {
           this.stopBgm();
           this.playBgm(key as BgmTrackKey);
+        }
+        if (
+          key.startsWith('amb_') &&
+          this.isUnlocked &&
+          this.activeAmbKey === key &&
+          !this.activeAmbSource
+        ) {
+          this.playAmbience(key as AmbienceKey);
         }
         return true;
       } catch {
@@ -387,6 +410,110 @@ export class AudioManager {
     }
   }
 
+  playAmbience(key: AmbienceKey | null): void {
+    if (!key) {
+      this.stopAmbience();
+      return;
+    }
+    if (!this.isUnlocked) {
+      this.pendingAmbKey = key;
+      return;
+    }
+    if (this.activeAmbKey === key && this.activeAmbSource) {
+      return;
+    }
+
+    this.stopAmbience();
+    this.activeAmbKey = key;
+    this.pendingAmbKey = null;
+
+    const ctx = this.ensureContext();
+    if (!ctx || !this.ambGain) return;
+
+    const buffer = this.bufferCache.get(key);
+    if (buffer) {
+      try {
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(this.ambGain);
+        source.start(0);
+        this.activeAmbSource = source;
+      } catch {
+        this.activeAmbSource = null;
+      }
+    }
+
+    // Layer gentle lively birdsong chirps in Meadow & Garden!
+    if (key === 'amb_meadow' || key === 'amb_garden') {
+      this.startBirdChirps(key === 'amb_meadow' ? 2800 : 5200);
+    }
+  }
+
+  private startBirdChirps(intervalMs: number): void {
+    if (this.birdChirpTimerId !== null) {
+      clearInterval(this.birdChirpTimerId);
+    }
+    this.birdChirpTimerId = setInterval(() => {
+      const ctx = this.ctx;
+      const amb = this.ambGain;
+      if (!ctx || !amb || ctx.state !== 'running') return;
+      if (this.config.muted || this.config.volume <= 0) return;
+      if ((this.config.ambienceVolume ?? 0.45) <= 0.01) return;
+      if (Math.random() > 0.68) return;
+
+      const chirpCount = Math.random() > 0.5 ? 2 : 1;
+      for (let i = 0; i < chirpCount; i += 1) {
+        const t = ctx.currentTime + i * 0.14;
+        const baseFreq = 2100 + Math.random() * 900;
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, t);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.38, t + 0.06);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.92, t + 0.11);
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(0.045, t + 0.02);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        osc.connect(env);
+        env.connect(amb);
+        osc.start(t);
+        osc.stop(t + 0.14);
+      }
+    }, intervalMs);
+  }
+
+  stopAmbience(): void {
+    this.activeAmbKey = null;
+    this.pendingAmbKey = null;
+    if (this.activeAmbSource) {
+      try {
+        this.activeAmbSource.stop();
+        this.activeAmbSource.disconnect();
+      } catch {
+        // Ignore if already stopped.
+      }
+      this.activeAmbSource = null;
+    }
+    if (this.birdChirpTimerId !== null) {
+      clearInterval(this.birdChirpTimerId);
+      this.birdChirpTimerId = null;
+    }
+  }
+
+  setAmbienceVolume(ambienceVolume: number): AudioConfig {
+    this.config = saveAudioConfig({ ...this.config, ambienceVolume });
+    if (this.ctx && this.ambGain) {
+      const v = this.config.ambienceVolume ?? 0.45;
+      try {
+        this.ambGain.gain.setValueAtTime(v, this.ctx.currentTime);
+      } catch {
+        this.ambGain.gain.value = v;
+      }
+    }
+    return { ...this.config };
+  }
+
   setMuted(muted: boolean): AudioConfig {
     this.config = saveAudioConfig({ ...this.config, muted: Boolean(muted) });
     this.applyMasterGain();
@@ -404,6 +531,9 @@ export class AudioManager {
       ? saveAudioConfig(config)
       : sanitizeAudioConfig(config, this.config);
     this.applyMasterGain();
+    if (this.ctx && this.ambGain) {
+      this.ambGain.gain.value = this.config.ambienceVolume ?? 0.45;
+    }
     return { ...this.config };
   }
 
@@ -416,12 +546,14 @@ export class AudioManager {
       unlocked: this.isUnlocked,
       muted: this.config.muted,
       volume: this.config.volume,
+      ambienceVolume: this.config.ambienceVolume ?? 0.45,
       currentTrack: this.currentTrack,
     };
   }
 
   dispose(): void {
     this.stopBgm();
+    this.stopAmbience();
     if (this.ctx) {
       this.ctx.close().catch(() => {
         // Ignore close errors.

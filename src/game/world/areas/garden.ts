@@ -64,11 +64,11 @@ export function buildGardenMapDefinition(): AreaMapDefinition {
     groundData[20][c] = T.FENCE_HORIZ;
   }
 
-  // Wooden benches framing the central courtyard (west bench replaced by cute layered sprite!)
+  // Wooden benches framing the central courtyard (both replaced by cute layered sprites!)
   groundData[15][11] = T.GRASS_A;
   groundData[15][12] = T.GRASS_A;
-  groundData[15][23] = T.BENCH_LEFT;
-  groundData[15][24] = T.BENCH_RIGHT;
+  groundData[15][23] = T.GRASS_A;
+  groundData[15][24] = T.GRASS_A;
 
   // Decorative lanterns & planters
   const lanternCoords: Array<[number, number]> = [

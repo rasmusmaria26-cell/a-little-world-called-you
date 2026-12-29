@@ -42,6 +42,7 @@ import { MoonSkyLayer } from '../world/MoonSkyLayer.ts';
 import { TreeOverlay } from '../world/TreeOverlay.ts';
 import { WildlifeManager } from '../world/WildlifeManager.ts';
 import { WorldAtmosphere } from '../world/WorldAtmosphere.ts';
+import { WorldPropsManager } from '../world/WorldPropsManager.ts';
 import type { GateRuntime, GiftRuntime } from '../world/types.ts';
 import { preloadAudioBuffers } from './BootScene.ts';
 
@@ -68,6 +69,7 @@ export class WorldScene extends Phaser.Scene {
   private areaBuilder = new AreaBuilder();
   private ambientEffects = new AmbientEffects();
   private worldAtmosphere = new WorldAtmosphere();
+  private worldPropsManager = new WorldPropsManager();
   private treeOverlay = new TreeOverlay();
   private wildlifeManager = new WildlifeManager();
   private dateSpotManager = new DateSpotManager();
@@ -859,6 +861,7 @@ export class WorldScene extends Phaser.Scene {
       this.currentSave.endingCompleted
     );
     this.ambientEffects.buildForArea(this, areaId, mapDef);
+    this.worldPropsManager.buildForArea(this, areaId);
     this.treeOverlay.buildForArea(this, areaId);
     this.wildlifeManager.buildForArea(this, areaId, mapDef);
     this.dateSpotManager.spawnForArea(
@@ -870,6 +873,7 @@ export class WorldScene extends Phaser.Scene {
       this.boatManager.spawn(this);
     } else if (areaId === 'garden') {
       this.dateSceneEnhancer.spawnGardenBench(this, 192, 248);
+      this.dateSceneEnhancer.spawnDecorativeBench(this, 384, 248);
     }
     this.letterManager.spawnForArea(this, areaId, collectedSet);
     this.endingManager.attach(
@@ -1014,6 +1018,7 @@ export class WorldScene extends Phaser.Scene {
 
   public cleanupArea(): void {
     this.ambientEffects.destroy();
+    this.worldPropsManager.destroy();
     this.treeOverlay.destroy();
     this.wildlifeManager.destroy();
     this.dateSpotManager.destroy();

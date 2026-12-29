@@ -13,6 +13,7 @@ const DANDELION_KEY = 'pixel_dandelion_seed';
 export class DateSceneEnhancer {
   private benchBack: Phaser.GameObjects.Image | null = null;
   private benchFront: Phaser.GameObjects.Image | null = null;
+  private extraBenches: Phaser.GameObjects.Image[] = [];
   private activeObjects: Phaser.GameObjects.GameObject[] = [];
   private activeTweens: Phaser.Tweens.Tween[] = [];
   private tempObjects: Phaser.GameObjects.GameObject[] = [];
@@ -34,6 +35,20 @@ export class DateSceneEnhancer {
     front.setScale(1.18);
     front.setDepth(Math.round(cy + 10));
     this.benchFront = front;
+  }
+
+  /** Matching decorative cute layered bench (e.g. East Garden courtyard) */
+  public spawnDecorativeBench(scene: Phaser.Scene, cx: number, cy: number): void {
+    this.ensureTextures(scene);
+    const back = scene.add.image(cx, cy - 2, BENCH_BACK_KEY);
+    back.setOrigin(0.5, 0.5);
+    back.setScale(1.18);
+    back.setDepth(Math.round(cy - 6));
+    const front = scene.add.image(cx, cy - 2, BENCH_FRONT_KEY);
+    front.setOrigin(0.5, 0.5);
+    front.setScale(1.18);
+    front.setDepth(Math.round(cy + 10));
+    this.extraBenches.push(back, front);
   }
 
   public showForDate(scene: Phaser.Scene, dateId: string, cx: number, cy: number): void {
@@ -475,6 +490,14 @@ export class DateSceneEnhancer {
     this.benchBack = null;
     this.benchFront?.destroy();
     this.benchFront = null;
+    for (const b of this.extraBenches) {
+      try {
+        b.destroy();
+      } catch {
+        // Ignore cleanup errors.
+      }
+    }
+    this.extraBenches = [];
   }
 
   public destroy(): void {

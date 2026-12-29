@@ -407,6 +407,55 @@ export class AudioManager {
         playTone(783.99, 0.28, 0.22, 'triangle', 0.2);
         playTone(1046.5, 0.44, 0.45, 'sine', 0.22);
         break;
+      case 'sfx_water_splash':
+        this.playWaterSplash();
+        break;
+      case 'sfx_camera_shutter':
+        playTone(880, 0, 0.04, 'square', 0.06);
+        playTone(1174.66, 0.055, 0.09, 'triangle', 0.12);
+        break;
+    }
+  }
+
+  private playWaterSplash(): void {
+    const ctx = this.ctx;
+    const sfxGain = this.sfxGain;
+    if (!ctx || !sfxGain) return;
+    try {
+      const dur = 0.28;
+      const sampleRate = ctx.sampleRate;
+      const buffer = ctx.createBuffer(1, Math.floor(sampleRate * dur), sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i += 1) {
+        const env = Math.sin((i / data.length) * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env * 0.45;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(520, ctx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(240, ctx.currentTime + dur);
+      filter.Q.value = 1.4;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.14, ctx.currentTime + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(sfxGain);
+      src.onended = () => {
+        try {
+          src.disconnect();
+          filter.disconnect();
+          gain.disconnect();
+        } catch {
+          // Ignore cleanup errors.
+        }
+      };
+      src.start();
+    } catch {
+      // Ignore scheduling errors.
     }
   }
 

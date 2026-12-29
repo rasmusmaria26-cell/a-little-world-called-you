@@ -287,7 +287,7 @@ export const BGM_PATHS: Record<BgmTrackKey, string> = {
   bgm_garden: './assets/audio/bgm_garden.ogg',
 };
 
-export const SFX_PATHS: Record<SfxKey, string> = {
+export const SFX_PATHS: Partial<Record<SfxKey, string>> = {
   sfx_letter_collect: './assets/audio/sfx_letter_collect.ogg',
   sfx_ui_click: './assets/audio/sfx_ui_click.ogg',
   sfx_birthday_ending: './assets/audio/sfx_birthday_ending.ogg',

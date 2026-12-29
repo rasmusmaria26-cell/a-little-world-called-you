@@ -700,6 +700,11 @@ export class WorldScene extends Phaser.Scene {
           } else if (actionId === 'hold_hands') {
             this.boatManager.rockBoat(this);
           }
+        } else if (
+          dateId === 'meadow_picnic' &&
+          (actionId === 'share_cupcake' || actionId === 'butterflies')
+        ) {
+          this.wildlifeManager.gatherBirdsNear(this, 312, 264);
         }
         this.dateSpotManager.playDateAction(this, actionId, this.player, this.companion, origin);
       })

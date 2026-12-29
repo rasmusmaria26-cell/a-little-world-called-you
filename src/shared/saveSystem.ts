@@ -5,10 +5,45 @@ import {
   getUnlockedAreasForCount,
   isAreaId,
 } from './areas.ts';
-import type { AreaId, AudioConfig, SaveState } from './types.ts';
+import type { AreaId, AudioConfig, KeepsakeMemory, SaveState } from './types.ts';
 
 export const SAVE_STORAGE_KEY = 'alwcy_save_v1';
 export const AUDIO_STORAGE_KEY = 'alwcy_audio_v1';
+export const KEEPSAKE_STORAGE_KEY = 'alwcy_keepsakes_v1';
+
+export function loadKeepsakes(): KeepsakeMemory[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(KEEPSAKE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is KeepsakeMemory =>
+        isRecord(item) &&
+        typeof item.dateId === 'string' &&
+        typeof item.title === 'string' &&
+        isAreaId(item.area) &&
+        typeof item.caption === 'string' &&
+        typeof item.savedAt === 'number'
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function saveKeepsake(memory: KeepsakeMemory): KeepsakeMemory[] {
+  const existing = loadKeepsakes().filter((m) => m.dateId !== memory.dateId);
+  const next = [memory, ...existing];
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(KEEPSAKE_STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // Ignore storage quota errors gracefully.
+  }
+  return next;
+}
 
 export const DEFAULT_AUDIO_CONFIG: AudioConfig = {
   muted: false,

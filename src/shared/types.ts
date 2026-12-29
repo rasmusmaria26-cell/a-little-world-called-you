@@ -13,7 +13,17 @@ export type SfxKey =
   | 'sfx_ui_click'
   | 'sfx_birthday_ending'
   | 'sfx_gate_locked'
-  | 'sfx_area_transition';
+  | 'sfx_area_transition'
+  | 'sfx_water_splash'
+  | 'sfx_camera_shutter';
+
+export interface KeepsakeMemory {
+  dateId: string;
+  title: string;
+  area: AreaId;
+  caption: string;
+  savedAt: number;
+}
 
 export interface AreaSpawn {
   x: number;

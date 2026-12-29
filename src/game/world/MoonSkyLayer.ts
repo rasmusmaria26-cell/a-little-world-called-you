@@ -232,6 +232,70 @@ export class MoonSkyLayer {
         });
       });
     }
+    this.playHeartConstellation(scene, centerX);
+  }
+
+  public playHeartConstellation(scene: Phaser.Scene, centerX = 344): void {
+    if (!this.visible) return;
+    const cx = centerX + 94;
+    const cy = -18;
+    const pts: Array<[number, number]> = [
+      [cx, cy + 16],
+      [cx - 12, cy + 6],
+      [cx - 18, cy - 5],
+      [cx - 14, cy - 15],
+      [cx - 6, cy - 17],
+      [cx, cy - 10],
+      [cx + 6, cy - 17],
+      [cx + 14, cy - 15],
+      [cx + 18, cy - 5],
+      [cx + 12, cy + 6],
+      [cx, cy + 16],
+    ];
+
+    const g = scene.add.graphics();
+    g.lineStyle(1.2, 0xffe8a6, 0.78);
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i += 1) {
+      g.lineTo(pts[i][0], pts[i][1]);
+    }
+    g.strokePath();
+    g.setDepth(996);
+    g.setAlpha(0);
+    this.objects.push(g);
+
+    const nodes: Phaser.GameObjects.Rectangle[] = [];
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const star = scene.add.rectangle(pts[i][0], pts[i][1], 2.5, 2.5, 0xfff8d6, 1);
+      star.setDepth(997);
+      star.setAlpha(0);
+      this.objects.push(star);
+      nodes.push(star);
+    }
+
+    scene.tweens.add({
+      targets: [g, ...nodes],
+      alpha: 0.94,
+      duration: 650,
+      ease: 'Sine.easeOut',
+      onComplete: () => {
+        scene.tweens.add({
+          targets: [g, ...nodes],
+          alpha: 0,
+          duration: 1600,
+          delay: 1400,
+          ease: 'Sine.easeIn',
+          onComplete: () => {
+            g.destroy();
+            for (const n of nodes) n.destroy();
+            this.objects = this.objects.filter(
+              (o) => o !== g && !nodes.includes(o as Phaser.GameObjects.Rectangle)
+            );
+          },
+        });
+      },
+    });
   }
 
   public fadeOutAndDestroy(scene: Phaser.Scene): void {

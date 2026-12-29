@@ -225,7 +225,23 @@ export class DateSpotManager {
       case 'sip_tea': {
         hopActor(boy, 4);
         hopActor(girl, -4);
-        spawnBurst(10, [0xffe8a6, 0xfff5d6, 0xf5a6be], 22);
+        // Warm golden tea-steam bloom halo behind the couple
+        const teaGlow = scene.add.circle(cx, cy - 10, 26, 0xffe49e, 0.24);
+        teaGlow.setBlendMode(Phaser.BlendModes.ADD);
+        teaGlow.setDepth(994);
+        this.activeDateObjects.push(teaGlow);
+        scene.tweens.add({
+          targets: teaGlow,
+          scale: { from: 0.7, to: 1.45 },
+          alpha: 0,
+          duration: 1100,
+          ease: 'Sine.easeOut',
+          onComplete: () => {
+            teaGlow.destroy();
+            this.activeDateObjects = this.activeDateObjects.filter((o) => o !== teaGlow);
+          },
+        });
+        spawnBurst(12, [0xffe8a6, 0xfff5d6, 0xf5a6be], 26);
         break;
       }
 
@@ -328,6 +344,22 @@ export class DateSpotManager {
       case 'petal_shower': {
         hopActor(boy, 2);
         hopActor(girl, -2);
+        // Dreamy lavender-rose fairy-light bloom swelling across the garden bench!
+        const bloom = scene.add.circle(cx, cy - 14, 42, 0xf5b6cc, 0.2);
+        bloom.setBlendMode(Phaser.BlendModes.ADD);
+        bloom.setDepth(994);
+        this.activeDateObjects.push(bloom);
+        scene.tweens.add({
+          targets: bloom,
+          scale: { from: 0.65, to: 1.6 },
+          alpha: 0,
+          duration: 1600,
+          ease: 'Sine.easeOut',
+          onComplete: () => {
+            bloom.destroy();
+            this.activeDateObjects = this.activeDateObjects.filter((o) => o !== bloom);
+          },
+        });
         const tints = [0xfff0f4, 0xe8afc0, 0xf5d8db, 0xb8a9d6];
         for (let i = 0; i < 36; i += 1) {
           const px = cx + (Math.random() - 0.5) * 140;

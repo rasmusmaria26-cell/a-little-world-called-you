@@ -235,6 +235,36 @@ export class WildlifeManager {
     }
   }
 
+  public gatherBirdsNear(scene: Phaser.Scene, targetX: number, targetY: number): void {
+    for (let i = 0; i < this.birds.length; i += 1) {
+      const bird = this.birds[i];
+      const sp = bird.sprite;
+      if (!sp.active) continue;
+      const angle = (i / Math.max(1, this.birds.length)) * Math.PI * 2;
+      const destX = targetX + Math.cos(angle) * (28 + (i % 2) * 14);
+      const destY = targetY + Math.sin(angle) * (18 + (i % 2) * 10);
+      bird.state = 'flying';
+      bird.awayTimer = 2.8;
+      sp.setFlipX(destX < sp.x);
+      sp.setDepth(982);
+      const tw = scene.tweens.add({
+        targets: sp,
+        x: destX,
+        y: destY,
+        duration: 750 + i * 90,
+        ease: 'Sine.easeOut',
+        onComplete: () => {
+          if (sp.active) {
+            sp.setFrame(0);
+            sp.setDepth(Math.round(sp.y + 6));
+            bird.state = 'perched';
+          }
+        },
+      });
+      this.tweens.push(tw);
+    }
+  }
+
   public destroy(): void {
     for (const tween of this.tweens) {
       try {

@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
+import { audioManager } from '../../audio/AudioManager.ts';
 
 const BOAT_BACK_KEY = 'pixel_rowboat_back';
 const BOAT_FRONT_KEY = 'pixel_rowboat_front';
+const LILY_PAD_KEY = 'pixel_lily_pad';
 const SKY_LANTERN_KEY = 'pixel_sky_lantern';
 
 export const BOAT_DOCK_WORLD = { x: 266, y: 156 };
@@ -18,10 +20,15 @@ export const BOAT_SHORE_EXIT_WORLD = { x: 232, y: 152 };
 export class BoatManager {
   private boatBack: Phaser.GameObjects.Image | null = null;
   private boatFront: Phaser.GameObjects.Image | null = null;
+  private oarLeft: Phaser.GameObjects.Rectangle | null = null;
+  private oarRight: Phaser.GameObjects.Rectangle | null = null;
   private lanternGlow: Phaser.GameObjects.Arc | null = null;
+  private fireflies: Phaser.GameObjects.Arc[] = [];
+  private lilyPads: Phaser.GameObjects.Image[] = [];
   private bobTween: Phaser.Tweens.Tween | null = null;
   private glowTween: Phaser.Tweens.Tween | null = null;
   private sailTween: Phaser.Tweens.Tween | null = null;
+  private rowTween: Phaser.Tweens.Tween | null = null;
   private wakeTimer: Phaser.Time.TimerEvent | null = null;
   private tempObjects: Phaser.GameObjects.GameObject[] = [];
   private isDocked = true;
@@ -50,6 +57,69 @@ export class BoatManager {
     glow.setBlendMode(Phaser.BlendModes.ADD);
     glow.setDepth(16);
     this.lanternGlow = glow;
+
+    // Animated left & right wooden oars resting along the boat sides
+    const oarL = scene.add.rectangle(BOAT_DOCK_WORLD.x - 8, BOAT_DOCK_WORLD.y + 8, 16, 2.5, 0xc9986e, 1);
+    oarL.setOrigin(0.15, 0.5);
+    oarL.setStrokeStyle(0.8, 0x3b231a, 1);
+    oarL.setRotation(0.35);
+    oarL.setDepth(15);
+    this.oarLeft = oarL;
+
+    const oarR = scene.add.rectangle(BOAT_DOCK_WORLD.x + 8, BOAT_DOCK_WORLD.y + 8, 16, 2.5, 0xc9986e, 1);
+    oarR.setOrigin(0.85, 0.5);
+    oarR.setStrokeStyle(0.8, 0x3b231a, 1);
+    oarR.setRotation(-0.35);
+    oarR.setDepth(15);
+    this.oarRight = oarR;
+
+    // Cozy floating lily pads & tiny lotus blossoms along the upper lake
+    const lilyCoords: Array<[number, number, number]> = [
+      [278, 72, 1.0],
+      [294, 62, 0.85],
+      [398, 78, 1.05],
+      [412, 92, 0.85],
+      [286, 178, 0.95],
+      [404, 172, 1.0],
+      [314, 108, 0.75],
+    ];
+    for (const [lx, ly, ls] of lilyCoords) {
+      const pad = scene.add.image(lx, ly, LILY_PAD_KEY);
+      pad.setScale(ls);
+      pad.setDepth(3);
+      pad.setAlpha(0.92);
+      this.lilyPads.push(pad);
+      scene.tweens.add({
+        targets: pad,
+        y: { from: ly - 0.8, to: ly + 0.8 },
+        duration: 2100 + Math.floor(Math.random() * 900),
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+
+    // Soft warm fireflies curling around the bow lantern
+    for (let i = 0; i < 6; i += 1) {
+      const ff = scene.add.circle(
+        BOAT_DOCK_WORLD.x + 28 + (Math.random() - 0.5) * 28,
+        BOAT_DOCK_WORLD.y - 12 + (Math.random() - 0.5) * 20,
+        1.5,
+        i % 2 === 0 ? 0xffe89e : 0xf5d8ff,
+        0.75
+      );
+      ff.setBlendMode(Phaser.BlendModes.ADD);
+      ff.setDepth(17);
+      this.fireflies.push(ff);
+      scene.tweens.add({
+        targets: ff,
+        alpha: { from: 0.15, to: 0.95 },
+        duration: 950 + i * 210,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
 
     this.bobTween = scene.tweens.add({
       targets: [boatBack, boatFront],
@@ -100,6 +170,16 @@ export class BoatManager {
     if (this.lanternGlow) {
       this.lanternGlow.setPosition(bx + 34, by - 8);
     }
+    this.oarLeft?.setPosition(bx - 8, by + 8);
+    this.oarRight?.setPosition(bx + 8, by + 8);
+    for (let i = 0; i < this.fireflies.length; i += 1) {
+      const ff = this.fireflies[i];
+      const t = performance.now() * 0.0015 + i * 1.1;
+      ff.setPosition(
+        bx + 30 + Math.cos(t) * (10 + (i % 3) * 7),
+        by - 10 + Math.sin(t * 1.4) * (6 + (i % 2) * 5)
+      );
+    }
   }
 
   public sailToCenter(
@@ -119,15 +199,17 @@ export class BoatManager {
 
     this.placeBoatAndRiders(this.boatBack.x, this.boatBack.y, boy, girl);
 
-    // Subtle trailing water-wake ripples while sailing
+    // Subtle trailing water-wake ripples + gentle oar-splash SFX while sailing
     this.wakeTimer = scene.time.addEvent({
-      delay: 180,
+      delay: 260,
       loop: true,
       callback: () => {
         if (!this.boatBack || !this.isSailing) return;
         this.spawnWakeRipple(scene, this.boatBack.x - 32, this.boatBack.y + 8);
+        audioManager.playSfx('sfx_water_splash');
       },
     });
+    this.startRowing(scene);
 
     this.sailTween = scene.tweens.add({
       targets: [this.boatBack, this.boatFront],
@@ -164,13 +246,15 @@ export class BoatManager {
     this.isSailing = true;
 
     this.wakeTimer = scene.time.addEvent({
-      delay: 180,
+      delay: 260,
       loop: true,
       callback: () => {
         if (!this.boatBack || !this.isSailing) return;
         this.spawnWakeRipple(scene, this.boatBack.x + 32, this.boatBack.y + 8);
+        audioManager.playSfx('sfx_water_splash');
       },
     });
+    this.startRowing(scene);
 
     this.sailTween = scene.tweens.add({
       targets: [this.boatBack, this.boatFront],
@@ -255,6 +339,43 @@ export class BoatManager {
     if (girl && girl.active) {
       girl.setY(this.boatBack.y - 5);
     }
+    this.oarLeft?.setY(this.boatBack.y + 8);
+    this.oarRight?.setY(this.boatBack.y + 8);
+    for (let i = 0; i < this.fireflies.length; i += 1) {
+      const ff = this.fireflies[i];
+      const t = performance.now() * 0.0016 + i * 1.1;
+      ff.setPosition(
+        this.boatBack.x + 30 + Math.cos(t) * (10 + (i % 3) * 7),
+        this.boatBack.y - 10 + Math.sin(t * 1.4) * (6 + (i % 2) * 5)
+      );
+    }
+  }
+
+  private startRowing(scene: Phaser.Scene): void {
+    this.stopRowing();
+    if (!this.oarLeft || !this.oarRight) return;
+    this.rowTween = scene.tweens.add({
+      targets: [this.oarLeft, this.oarRight],
+      rotation: { from: -0.55, to: 0.72 },
+      duration: 420,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
+  private stopRowing(): void {
+    if (this.rowTween) {
+      try {
+        this.rowTween.stop();
+        this.rowTween.remove();
+      } catch {
+        // Ignore cleanup errors.
+      }
+      this.rowTween = null;
+    }
+    this.oarLeft?.setRotation(0.35);
+    this.oarRight?.setRotation(-0.35);
   }
 
   private spawnWakeRipple(scene: Phaser.Scene, x: number, y: number): void {
@@ -366,6 +487,28 @@ export class BoatManager {
       }
     }
 
+    if (!scene.textures.exists(LILY_PAD_KEY)) {
+      const tex = scene.textures.createCanvas(LILY_PAD_KEY, 16, 12);
+      const ctx = tex?.getContext();
+      if (tex && ctx) {
+        ctx.clearRect(0, 0, 16, 12);
+        ctx.fillStyle = '#2B5B4A';
+        ctx.fillRect(3, 3, 10, 6);
+        ctx.fillRect(2, 4, 12, 4);
+        ctx.fillStyle = '#48886A';
+        ctx.fillRect(4, 3, 8, 5);
+        ctx.fillRect(3, 4, 10, 3);
+        ctx.clearRect(11, 5, 4, 2);
+        ctx.fillStyle = '#F2B1C7';
+        ctx.fillRect(6, 2, 4, 3);
+        ctx.fillStyle = '#FFE3EC';
+        ctx.fillRect(7, 2, 2, 2);
+        ctx.fillStyle = '#FFE694';
+        ctx.fillRect(7, 3, 1, 1);
+        tex.refresh();
+      }
+    }
+
     if (!scene.textures.exists(SKY_LANTERN_KEY)) {
       const tex = scene.textures.createCanvas(SKY_LANTERN_KEY, 10, 12);
       const ctx = tex?.getContext();
@@ -399,6 +542,7 @@ export class BoatManager {
 
   private stopSail(): void {
     this.stopWakeTimer();
+    this.stopRowing();
     if (this.sailTween) {
       try {
         this.sailTween.stop();
@@ -438,6 +582,26 @@ export class BoatManager {
       }
     }
     this.tempObjects = [];
+    for (const ff of this.fireflies) {
+      try {
+        ff.destroy();
+      } catch {
+        // Ignore cleanup errors.
+      }
+    }
+    this.fireflies = [];
+    for (const pad of this.lilyPads) {
+      try {
+        pad.destroy();
+      } catch {
+        // Ignore cleanup errors.
+      }
+    }
+    this.lilyPads = [];
+    this.oarLeft?.destroy();
+    this.oarLeft = null;
+    this.oarRight?.destroy();
+    this.oarRight = null;
     if (this.lanternGlow) {
       try {
         this.lanternGlow.destroy();

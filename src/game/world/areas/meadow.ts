@@ -47,14 +47,8 @@ export function buildMeadowMapDefinition(): AreaMapDefinition {
     groundData[r][27] = T.STEPPING_STONES;
   }
 
-  // Cozy cottage facade on the west edge above the cottage door
-  for (let c = 1; c <= 3; c += 1) {
-    groundData[9][c] = T.COTTAGE_ROOF;
-    groundData[10][c] = T.COTTAGE_WALL;
-  }
-  groundData[11][1] = T.COTTAGE_DOOR;
-  groundData[11][2] = T.FLOWERS_PINK;
-  groundData[11][3] = T.SIGNPOST;
+  // Clean grass beneath our hero cottage sprite (rendered seamlessly by WorldPropsManager!)
+  // Doorway gate at (0, 12..13) stays open onto the dirt path.
 
   // Decorative wooden fences (with plenty of open paths around them)
   for (let c = 5; c <= 12; c += 1) {
@@ -88,11 +82,11 @@ export function buildMeadowMapDefinition(): AreaMapDefinition {
     groundData[tr + 1][tc] = T.TREE_TRUNK;
   }
 
-  // Wooden benches near clearings (above #10 at (11,19) and above #11 at (27,18))
-  groundData[17][10] = T.BENCH_LEFT;
-  groundData[17][11] = T.BENCH_RIGHT;
-  groundData[16][26] = T.BENCH_LEFT;
-  groundData[16][27] = T.BENCH_RIGHT;
+  // Meadow benches replaced cleanly by cute layered wooden bench sprites in WorldScene!
+  groundData[17][10] = T.GRASS_A;
+  groundData[17][11] = T.GRASS_A;
+  groundData[16][26] = T.GRASS_A;
+  groundData[16][27] = T.GRASS_A;
 
   // Decorative rocks & logs
   groundData[8][24] = T.ROCK;

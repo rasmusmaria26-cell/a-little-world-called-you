@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import type { AreaId } from '../../shared/types.ts';
 
 /**
- * Adds rich, cohesive 8-bit pixel-art environmental clutter & gentle idle
- * life animations across all four areas (zero collision blockers on paths,
- * zero external downloads, 100% leak-free cleanup in destroy()).
+ * Adds cohesive, intentionally placed 8-bit pixel-art props snapped cleanly
+ * to real furniture, porches, shorelines, fences, and courtyard landmarks.
+ * Zero randomly scattered clutter, zero external downloads, 100% leak-free cleanup.
  */
 export class WorldPropsManager {
   private objects: Phaser.GameObjects.GameObject[] = [];
@@ -32,29 +32,29 @@ export class WorldPropsManager {
   }
 
   private buildBedroomProps(scene: Phaser.Scene): void {
-    // Soft woven pastel rug grounding the center of the bedroom (depth 1)
-    const rug = scene.add.image(192, 132, 'prop_bedroom_rug');
+    // 1. Soft woven pastel rug aligned exactly over the center floor rug tiles (cols 10..13, rows 6..8)
+    const rug = scene.add.image(192, 120, 'prop_bedroom_rug');
     rug.setDepth(1);
     this.objects.push(rug);
 
-    // Framed pixel wall art mounted neatly along the north wall
-    const frameA = scene.add.image(148, 28, 'prop_wall_frame');
+    // 2. Framed pixel wall art symmetrically flanking the north wall center picture
+    const frameA = scene.add.image(152, 8, 'prop_wall_frame');
     frameA.setDepth(2);
-    const frameB = scene.add.image(236, 28, 'prop_wall_frame_b');
+    const frameB = scene.add.image(232, 8, 'prop_wall_frame_b');
     frameB.setDepth(2);
     this.objects.push(frameA, frameB);
 
-    // Bedside lamp with pulsing warm amber halo
-    const lamp = scene.add.image(76, 62, 'prop_bedside_lamp');
-    lamp.setDepth(64);
-    const lampGlow = scene.add.circle(76, 56, 20, 0xffd580, 0.22);
+    // 3. Bedside lamp snapped cleanly onto the real NIGHTSTAND (col 4, row 2 -> 72, 40)
+    const lamp = scene.add.image(72, 30, 'prop_bedside_lamp');
+    lamp.setDepth(42);
+    const lampGlow = scene.add.circle(72, 26, 22, 0xffd580, 0.24);
     lampGlow.setBlendMode(Phaser.BlendModes.ADD);
     lampGlow.setDepth(4);
     this.objects.push(lamp, lampGlow);
     this.tweens.push(
       scene.tweens.add({
         targets: lampGlow,
-        alpha: { from: 0.14, to: 0.28 },
+        alpha: { from: 0.14, to: 0.3 },
         scale: { from: 0.94, to: 1.08 },
         duration: 2100,
         yoyo: true,
@@ -63,16 +63,16 @@ export class WorldPropsManager {
       })
     );
 
-    // Cozy vinyl record player with gently spinning glint
-    const vinyl = scene.add.image(286, 64, 'prop_vinyl_player');
-    vinyl.setDepth(66);
-    const discGlint = scene.add.circle(283, 60, 1.5, 0xe8d8f5, 0.8);
-    discGlint.setDepth(67);
+    // 4. Vinyl record player snapped cleanly onto the real STUDY DESK (cols 17..18, row 2 -> 288, 34)
+    const vinyl = scene.add.image(288, 32, 'prop_vinyl_player');
+    vinyl.setDepth(42);
+    const discGlint = scene.add.circle(285, 29, 1.4, 0xe8d8f5, 0.85);
+    discGlint.setDepth(43);
     this.objects.push(vinyl, discGlint);
     this.tweens.push(
       scene.tweens.add({
         targets: discGlint,
-        x: { from: 282, to: 287 },
+        x: { from: 284, to: 289 },
         alpha: { from: 0.3, to: 0.95 },
         duration: 900,
         yoyo: true,
@@ -81,17 +81,12 @@ export class WorldPropsManager {
       })
     );
 
-    // Cute plush cat cushion curled peacefully beside the rug
-    const cushion = scene.add.image(154, 152, 'prop_cat_cushion');
-    cushion.setDepth(150);
-    this.objects.push(cushion);
-
-    // Flickering warm candle on the right shelf area
-    const candle = scene.add.image(316, 118, 'prop_candle');
-    candle.setDepth(118);
-    const flame = scene.add.circle(316, 111, 1.6, 0xfff0a6, 0.95);
-    flame.setDepth(119);
-    const candleHalo = scene.add.circle(316, 112, 12, 0xffcf70, 0.2);
+    // 5. Flickering warm candle snapped cleanly onto the real SMALL_TABLE (col 20, row 2 -> 328, 34)
+    const candle = scene.add.image(328, 32, 'prop_candle');
+    candle.setDepth(42);
+    const flame = scene.add.circle(328, 25, 1.5, 0xfff0a6, 0.95);
+    flame.setDepth(43);
+    const candleHalo = scene.add.circle(328, 26, 13, 0xffcf70, 0.22);
     candleHalo.setBlendMode(Phaser.BlendModes.ADD);
     candleHalo.setDepth(4);
     this.objects.push(candle, flame, candleHalo);
@@ -107,13 +102,17 @@ export class WorldPropsManager {
       })
     );
 
-    // Lush leafy potted plants adding cozy warmth to corners
-    const plants: Array<[number, number]> = [
-      [44, 198],
-      [338, 198],
-      [252, 64],
+    // 6. Sleeping cat cushion tucked cozily right beside the bed
+    const cushion = scene.add.image(72, 76, 'prop_cat_cushion');
+    cushion.setDepth(74);
+    this.objects.push(cushion);
+
+    // 7. Symmetrical potted ferns flanking the south bedroom doorway
+    const doorPlants: Array<[number, number]> = [
+      [158, 224],
+      [226, 224],
     ];
-    for (const [px, py] of plants) {
+    for (const [px, py] of doorPlants) {
       const p = scene.add.image(px, py, 'prop_fern_pot');
       p.setDepth(Math.round(py));
       this.objects.push(p);
@@ -131,23 +130,61 @@ export class WorldPropsManager {
   }
 
   private buildMeadowProps(scene: Phaser.Scene): void {
-    // Swaying wildflower tufts across sunny clearings
+    // 1. Cohesive Stardew-style Cottage hero sprite on the west side opening onto the dirt path!
+    const cottage = scene.add.image(40, 186, 'prop_meadow_cottage');
+    cottage.setOrigin(0.5, 0.85);
+    cottage.setDepth(184);
+    this.objects.push(cottage);
+
+    // Warm glowing porch lantern beside the arched cottage door
+    const porchGlow = scene.add.circle(48, 174, 18, 0xffd580, 0.24);
+    porchGlow.setBlendMode(Phaser.BlendModes.ADD);
+    porchGlow.setDepth(4);
+    this.objects.push(porchGlow);
+    this.tweens.push(
+      scene.tweens.add({
+        targets: porchGlow,
+        alpha: { from: 0.14, to: 0.28 },
+        scale: { from: 0.94, to: 1.08 },
+        duration: 1900,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      })
+    );
+
+    // Gentle animated chimney smoke puffs drifting softly upward from the cottage roof!
+    for (let i = 0; i < 3; i += 1) {
+      const puff = scene.add.circle(60, 126, 3.2, 0xfff8f0, 0.42);
+      puff.setDepth(188);
+      this.objects.push(puff);
+      this.tweens.push(
+        scene.tweens.add({
+          targets: puff,
+          y: { from: 126, to: 92 },
+          x: { from: 60, to: 72 },
+          scale: { from: 0.65, to: 1.75 },
+          alpha: { from: 0.45, to: 0 },
+          duration: 2800,
+          delay: i * 920,
+          repeat: -1,
+          ease: 'Sine.easeOut',
+        })
+      );
+    }
+
+    // 2. Flower tufts tucked neatly beside the cottage porch, fences, and benches (NO random scattering!)
     const tufts: Array<[number, number, number]> = [
-      [112, 112, 0xf5b6cc],
-      [148, 148, 0xffe89e],
-      [212, 108, 0xd8c8f0],
-      [268, 134, 0xffffff],
-      [318, 114, 0xf5b6cc],
-      [378, 142, 0xffe89e],
-      [432, 106, 0xd8c8f0],
-      [486, 138, 0xffffff],
-      [126, 268, 0xffe89e],
-      [182, 312, 0xf5b6cc],
-      [246, 294, 0xffffff],
-      [364, 316, 0xf5b6cc],
-      [428, 286, 0xffe89e],
-      [496, 304, 0xd8c8f0],
-      [548, 248, 0xf5b6cc],
+      [18, 188, 0xf5b6cc],
+      [62, 188, 0xffe89e],
+      [78, 60, 0xffffff],
+      [212, 60, 0xf5b6cc],
+      [382, 362, 0xd8c8f0],
+      [554, 362, 0xffe89e],
+      [152, 286, 0xf5b6cc],
+      [202, 286, 0xffe89e],
+      [408, 270, 0xd8c8f0],
+      [458, 270, 0xffffff],
     ];
     for (const [tx, ty, tint] of tufts) {
       const tuft = scene.add.image(tx, ty, 'prop_flower_tuft');
@@ -158,7 +195,7 @@ export class WorldPropsManager {
       this.tweens.push(
         scene.tweens.add({
           targets: tuft,
-          rotation: { from: -0.08, to: 0.08 },
+          rotation: { from: -0.07, to: 0.07 },
           duration: 1900 + Math.floor(Math.random() * 900),
           yoyo: true,
           repeat: -1,
@@ -167,14 +204,13 @@ export class WorldPropsManager {
       );
     }
 
-    // Lush berry bushes tucked gently beside trees & edges
+    // 3. Berry bushes neatly tucked at fence corners & cottage garden side
     const bushes: Array<[number, number]> = [
-      [108, 78],
-      [294, 84],
-      [476, 86],
-      [112, 326],
-      [316, 338],
-      [512, 332],
+      [72, 178],
+      [68, 56],
+      [218, 56],
+      [372, 358],
+      [562, 358],
     ];
     for (const [bx, by] of bushes) {
       const bush = scene.add.image(bx, by, 'prop_berry_bush');
@@ -182,12 +218,11 @@ export class WorldPropsManager {
       this.objects.push(bush);
     }
 
-    // Cute fairy mushroom rings with subtle warm shimmer
+    // 4. Mushroom clusters nestled naturally right at the base of oak tree trunks!
     const shrooms: Array<[number, number]> = [
-      [96, 118],
-      [186, 282],
-      [362, 198],
-      [538, 178],
+      [96, 108],
+      [272, 304],
+      [544, 336],
     ];
     for (const [mx, my] of shrooms) {
       const shroom = scene.add.image(mx, my, 'prop_mushroom_cluster');
@@ -208,25 +243,25 @@ export class WorldPropsManager {
       );
     }
 
-    // Wooden signpost near the east meadow gate pointing to Moonlight Lake
-    const sign = scene.add.image(568, 176, 'prop_signpost');
-    sign.setDepth(176);
+    // 5. Wooden signpost neatly beside the east dirt path leading to Moonlight Lake
+    const sign = scene.add.image(568, 180, 'prop_signpost');
+    sign.setDepth(180);
     this.objects.push(sign);
   }
 
   private buildLakeProps(scene: Phaser.Scene): void {
-    // Swaying shoreline cattail reeds framing the west & east lake banks
+    // 1. Cattail reeds hugging the exact west & east shoreline water edges symmetrically
     const reeds: Array<[number, number]> = [
-      [252, 68],
-      [252, 116],
-      [252, 174],
-      [252, 294],
-      [252, 344],
-      [436, 66],
-      [436, 112],
-      [436, 176],
-      [436, 286],
-      [436, 352],
+      [254, 72],
+      [254, 114],
+      [254, 178],
+      [254, 294],
+      [254, 342],
+      [434, 72],
+      [434, 114],
+      [434, 178],
+      [434, 294],
+      [434, 342],
     ];
     for (const [rx, ry] of reeds) {
       const reed = scene.add.image(rx, ry, 'prop_cattail_reeds');
@@ -245,7 +280,7 @@ export class WorldPropsManager {
       );
     }
 
-    // Wooden dock pilings & coiled rope beside the Moonlight Boat dock!
+    // 2. Wooden dock pilings & coiled rope framing the exact Moonlight Boat dock (col 15, row 9)
     const pilingTop = scene.add.image(244, 134, 'prop_dock_piling');
     pilingTop.setDepth(134);
     const pilingBot = scene.add.image(244, 170, 'prop_dock_piling');
@@ -254,12 +289,12 @@ export class WorldPropsManager {
     rope.setDepth(133);
     this.objects.push(pilingTop, pilingBot, rope);
 
-    // Traditional glowing stone lanterns along the quiet shores
+    // 3. Symmetrical glowing stone lanterns flanking the bridge & shore paths
     const lanterns: Array<[number, number]> = [
-      [212, 112],
-      [464, 112],
-      [212, 292],
-      [464, 292],
+      [226, 180],
+      [454, 180],
+      [226, 272],
+      [454, 272],
     ];
     for (const [lx, ly] of lanterns) {
       const ln = scene.add.image(lx, ly, 'prop_stone_lantern');
@@ -281,12 +316,12 @@ export class WorldPropsManager {
       );
     }
 
-    // Glowing moon mushrooms nestled beside the pines
+    // 4. Glowing moon mushrooms nestled right at the base of the 4 pine/willow trunks
     const moonShrooms: Array<[number, number]> = [
-      [112, 126],
-      [538, 128],
-      [148, 326],
-      [512, 316],
+      [64, 78],
+      [512, 78],
+      [64, 334],
+      [608, 382],
     ];
     for (const [mx, my] of moonShrooms) {
       const ms = scene.add.image(mx, my, 'prop_moon_mushroom');
@@ -309,20 +344,20 @@ export class WorldPropsManager {
   }
 
   private buildGardenProps(scene: Phaser.Scene): void {
-    // Romantic sakura trellis archway framing the approach to the hero cherry tree
-    const arch = scene.add.image(288, 224, 'prop_sakura_arch');
+    // 1. Romantic sakura trellis archway centered cleanly over the north petal path
+    const arch = scene.add.image(288, 218, 'prop_sakura_arch');
     arch.setOrigin(0.5, 0.85);
-    arch.setDepth(214);
+    arch.setDepth(210);
     this.objects.push(arch);
 
-    // Matching cute mini koi/petal fountain basin on the courtyard's east lawn
-    const fountain = scene.add.image(424, 198, 'prop_petal_fountain');
-    fountain.setDepth(196);
+    // 2. Mini koi/petal fountain basin centered on the east courtyard lawn
+    const fountain = scene.add.image(432, 200, 'prop_petal_fountain');
+    fountain.setDepth(198);
     this.objects.push(fountain);
     for (let i = 0; i < 2; i += 1) {
-      const ripple = scene.add.ellipse(424, 198, 10, 5);
+      const ripple = scene.add.ellipse(432, 200, 10, 5);
       ripple.setStrokeStyle(0.9, 0xffe6f0, 0.55);
-      ripple.setDepth(197);
+      ripple.setDepth(199);
       this.objects.push(ripple);
       this.tweens.push(
         scene.tweens.add({
@@ -338,12 +373,12 @@ export class WorldPropsManager {
       );
     }
 
-    // Glowing paper lantern posts flanking the petal pathway
+    // 3. Symmetrical glowing paper lantern posts flanking the petal pathway
     const posts: Array<[number, number]> = [
       [252, 266],
       [324, 266],
-      [252, 186],
-      [324, 186],
+      [252, 182],
+      [324, 182],
     ];
     for (const [lx, ly] of posts) {
       const post = scene.add.image(lx, ly, 'prop_paper_lantern');
@@ -365,14 +400,14 @@ export class WorldPropsManager {
       );
     }
 
-    // Extra soft fallen sakura petal clusters tucked around the courtyard
+    // 4. Symmetrical fallen sakura petal clusters framing the two benches & fountain
     const clusters: Array<[number, number]> = [
-      [152, 212],
-      [182, 294],
-      [372, 296],
-      [406, 264],
-      [216, 152],
-      [360, 152],
+      [164, 268],
+      [220, 268],
+      [356, 268],
+      [412, 268],
+      [224, 152],
+      [352, 152],
     ];
     for (const [px, py] of clusters) {
       const c = scene.add.image(px, py, 'prop_petal_pile');
@@ -395,20 +430,116 @@ export class WorldPropsManager {
       tex.refresh();
     };
 
-    make('prop_bedroom_rug', 64, 40, (ctx) => {
+    // Stardew-style Cozy Cottage Hero Sprite (80x68)
+    make('prop_meadow_cottage', 80, 68, (ctx) => {
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(26, 44, 32, 0.32)';
+      ctx.fillRect(6, 60, 68, 7);
+      // Stone chimney on right side of roof
+      ctx.fillStyle = '#4E5466';
+      ctx.fillRect(54, 4, 10, 18);
+      ctx.fillStyle = '#7E8596';
+      ctx.fillRect(56, 5, 6, 15);
+      ctx.fillStyle = '#A8AEB8';
+      ctx.fillRect(54, 3, 10, 3);
+      // Pitched warm rose-terracotta shingled roof
+      ctx.fillStyle = '#52212E';
+      ctx.fillRect(10, 12, 60, 6);
+      ctx.fillRect(6, 18, 68, 7);
+      ctx.fillRect(3, 25, 74, 7);
+      ctx.fillStyle = '#A84860';
+      ctx.fillRect(12, 13, 56, 5);
+      ctx.fillRect(8, 19, 64, 6);
+      ctx.fillRect(5, 25, 70, 6);
+      // Sunlit roof ridge & shingle rows
+      ctx.fillStyle = '#C96880';
+      ctx.fillRect(14, 13, 52, 2);
+      ctx.fillRect(9, 19, 62, 2);
+      ctx.fillRect(6, 25, 68, 2);
+      ctx.fillStyle = '#7D3044';
+      for (let x = 8; x < 72; x += 8) {
+        ctx.fillRect(x, 22, 6, 1);
+        ctx.fillRect(x - 2, 29, 6, 1);
+      }
+      // Cream plaster cottage walls with dark timber beams
+      ctx.fillStyle = '#3B261A';
+      ctx.fillRect(8, 32, 64, 31);
+      ctx.fillStyle = '#F2DEC2';
+      ctx.fillRect(10, 33, 60, 28);
+      ctx.fillStyle = '#D9BE9C';
+      ctx.fillRect(10, 56, 60, 5);
+      // Timber posts
+      ctx.fillStyle = '#6E452D';
+      ctx.fillRect(10, 32, 3, 29);
+      ctx.fillRect(67, 32, 3, 29);
+      ctx.fillRect(10, 32, 60, 2);
+      // Warm arched wooden cottage door (opening right onto the dirt path!)
+      ctx.fillStyle = '#3B231A';
+      ctx.fillRect(28, 42, 16, 20);
+      ctx.fillRect(30, 40, 12, 22);
+      ctx.fillStyle = '#8C583B';
+      ctx.fillRect(30, 42, 12, 19);
+      ctx.fillStyle = '#B87E55';
+      ctx.fillRect(31, 43, 10, 16);
+      ctx.fillStyle = '#6E4229';
+      ctx.fillRect(36, 42, 1, 19);
+      // Brass doorknob
+      ctx.fillStyle = '#FFE49E';
+      ctx.fillRect(39, 51, 2, 2);
+      // Stone doorstep
+      ctx.fillStyle = '#9BA2B0';
+      ctx.fillRect(27, 61, 18, 4);
+      ctx.fillStyle = '#C4CAD4';
+      ctx.fillRect(29, 61, 14, 2);
+      // Left glowing window with blush flower box
+      ctx.fillStyle = '#3B231A';
+      ctx.fillRect(14, 41, 11, 11);
+      ctx.fillStyle = '#FFF0B8';
+      ctx.fillRect(16, 43, 7, 7);
+      ctx.fillStyle = '#6E452D';
+      ctx.fillRect(19, 43, 1, 7);
+      ctx.fillRect(16, 46, 7, 1);
+      ctx.fillStyle = '#8C583B';
+      ctx.fillRect(13, 52, 13, 3);
+      ctx.fillStyle = '#F5B6CC';
+      ctx.fillRect(15, 50, 2, 2);
+      ctx.fillRect(21, 50, 2, 2);
+      // Right glowing window with blush flower box
+      ctx.fillStyle = '#3B231A';
+      ctx.fillRect(51, 41, 12, 11);
+      ctx.fillStyle = '#FFF0B8';
+      ctx.fillRect(53, 43, 8, 7);
+      ctx.fillStyle = '#6E452D';
+      ctx.fillRect(56, 43, 1, 7);
+      ctx.fillRect(53, 46, 8, 1);
+      ctx.fillStyle = '#8C583B';
+      ctx.fillRect(50, 52, 14, 3);
+      ctx.fillStyle = '#FFE49E';
+      ctx.fillRect(52, 50, 2, 2);
+      ctx.fillStyle = '#F5B6CC';
+      ctx.fillRect(58, 50, 2, 2);
+      // Tiny glowing porch lantern hanging right beside the door
+      ctx.fillStyle = '#3B231A';
+      ctx.fillRect(45, 42, 4, 2);
+      ctx.fillStyle = '#FFF4C2';
+      ctx.fillRect(45, 44, 4, 5);
+      ctx.fillStyle = '#FFD07A';
+      ctx.fillRect(46, 45, 2, 3);
+    });
+
+    make('prop_bedroom_rug', 64, 48, (ctx) => {
       ctx.fillStyle = '#E8AFC0';
-      ctx.fillRect(3, 3, 58, 34);
+      ctx.fillRect(3, 3, 58, 42);
       ctx.fillStyle = '#F5D8DB';
-      ctx.fillRect(6, 6, 52, 28);
+      ctx.fillRect(6, 6, 52, 36);
       ctx.fillStyle = '#FFF5EE';
-      ctx.fillRect(10, 10, 44, 20);
+      ctx.fillRect(10, 10, 44, 28);
       ctx.fillStyle = '#D896AB';
-      ctx.fillRect(28, 16, 8, 8);
+      ctx.fillRect(27, 19, 10, 10);
       ctx.fillStyle = '#F2C5D3';
-      ctx.fillRect(30, 18, 4, 4);
-      // Cream fringe along left & right edges
+      ctx.fillRect(29, 21, 6, 6);
       ctx.fillStyle = '#F5E6D3';
-      for (let y = 5; y < 36; y += 4) {
+      for (let y = 5; y < 44; y += 4) {
         ctx.fillRect(0, y, 3, 2);
         ctx.fillRect(61, y, 3, 2);
       }
@@ -469,7 +600,6 @@ export class WorldPropsManager {
       ctx.fillRect(1, 5, 16, 5);
       ctx.fillStyle = '#D8C8F0';
       ctx.fillRect(3, 3, 12, 5);
-      // Cute curled sleeping cream cat shape
       ctx.fillStyle = '#FFF0D8';
       ctx.fillRect(5, 4, 7, 4);
       ctx.fillRect(6, 3, 1, 1);
@@ -525,7 +655,6 @@ export class WorldPropsManager {
       ctx.fillRect(4, 3, 14, 8);
       ctx.fillStyle = '#6FB57C';
       ctx.fillRect(6, 3, 8, 4);
-      // Rosy berries
       ctx.fillStyle = '#E65C7C';
       ctx.fillRect(6, 6, 2, 2);
       ctx.fillRect(13, 5, 2, 2);
@@ -621,19 +750,16 @@ export class WorldPropsManager {
     });
 
     make('prop_sakura_arch', 64, 42, (ctx) => {
-      // Wooden trellis pillars
       ctx.fillStyle = '#3B231A';
       ctx.fillRect(4, 14, 6, 27);
       ctx.fillRect(54, 14, 6, 27);
       ctx.fillStyle = '#8C583B';
       ctx.fillRect(5, 15, 4, 25);
       ctx.fillRect(55, 15, 4, 25);
-      // Curved top crossbeam
       ctx.fillStyle = '#3B231A';
       ctx.fillRect(2, 8, 60, 6);
       ctx.fillStyle = '#B87E55';
       ctx.fillRect(4, 9, 56, 4);
-      // Lush pink cherry blossoms draped over top!
       const puffs = [
         [8, 4, 14, 10],
         [20, 2, 16, 11],
@@ -658,12 +784,10 @@ export class WorldPropsManager {
       ctx.fillRect(5, 3, 22, 16);
       ctx.fillStyle = '#A8AEB8';
       ctx.fillRect(4, 6, 24, 11);
-      // Clear blue-lavender basin water
       ctx.fillStyle = '#7AA8D6';
       ctx.fillRect(6, 7, 20, 8);
       ctx.fillStyle = '#B8D8F5';
       ctx.fillRect(9, 8, 14, 5);
-      // Floating pink sakura petals
       ctx.fillStyle = '#FFB8CE';
       ctx.fillRect(10, 10, 2, 2);
       ctx.fillRect(19, 9, 2, 2);

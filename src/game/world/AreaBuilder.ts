@@ -35,8 +35,8 @@ function getGateVisualSpec(gateId: string): GateVisualSpec {
           { col: 0, row: 12 },
           { col: 0, row: 13 },
         ],
-        lockedTileIndex: TILE_INDEX.meadow.COTTAGE_DOOR,
-        openTileIndex: TILE_INDEX.meadow.COTTAGE_DOOR,
+        lockedTileIndex: TILE_INDEX.meadow.PATH_DIRT,
+        openTileIndex: TILE_INDEX.meadow.PATH_DIRT,
       };
     case 'meadow_to_lake':
       return {

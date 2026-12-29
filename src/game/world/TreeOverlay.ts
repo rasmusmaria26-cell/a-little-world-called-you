@@ -58,8 +58,8 @@ export class TreeOverlay {
         this.addTree(scene, SPRITE_KEYS.treeOak, x + 12, height + 10, 22, 50, false, 1.02);
       }
       for (let y = 36; y <= height - 20; y += 36) {
-        // Skip west cottage door (y: 160..240) and cottage facade (144..185)
-        if (y < 140 || y > 246) {
+        // Keep west hero cottage (y: 108..236) and door clear!
+        if (y < 108 || y > 236) {
           this.addTree(scene, SPRITE_KEYS.treeOak, 8, y, 22, 50, false, 0.98);
         }
         // Skip east gate (y: 170..244)

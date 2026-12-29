@@ -871,6 +871,9 @@ export class WorldScene extends Phaser.Scene {
     );
     if (areaId === 'lake') {
       this.boatManager.spawn(this);
+    } else if (areaId === 'meadow') {
+      this.dateSceneEnhancer.spawnDecorativeBench(this, 176, 280);
+      this.dateSceneEnhancer.spawnDecorativeBench(this, 432, 264);
     } else if (areaId === 'garden') {
       this.dateSceneEnhancer.spawnGardenBench(this, 192, 248);
       this.dateSceneEnhancer.spawnDecorativeBench(this, 384, 248);

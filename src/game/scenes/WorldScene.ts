@@ -339,8 +339,10 @@ export class WorldScene extends Phaser.Scene {
               this.companion.updateDepth();
             }
             this.dateSpotManager.startDateHearts(this, this.player, this.companion);
-            // Gently zoom closer for the cozy date moment
+            // Gently zoom closer & shift couple into upper 55% of screen so date card never hides them!
             const cam = this.cameras.main;
+            cam.stopFollow();
+            cam.pan(nearbyDate.x, nearbyDate.y + 28, 420, 'Sine.easeInOut');
             this.tweens.add({
               targets: cam,
               zoom: cam.zoom * 1.18,
@@ -645,6 +647,9 @@ export class WorldScene extends Phaser.Scene {
         this.activePauseReasons.delete('dialog');
         this.syncPauseState();
         this.updateCameraZoom();
+        if (this.player) {
+          this.cameras.main.startFollow(this.player, true, 1, 1);
+        }
       })
     );
 

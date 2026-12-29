@@ -310,7 +310,9 @@ export class WorldScene extends Phaser.Scene {
           : null;
 
       if (nearbyDate) {
-        const unlocked = this.currentSave.endingCompleted;
+        const unlocked =
+          this.currentSave.endingCompleted ||
+          this.currentSave.collectedLetterIds.length >= TOTAL_LETTERS;
         this.setNearbyTargetAndPrompt(
           { kind: 'gate', x: nearbyDate.x, y: nearbyDate.y },
           unlocked
@@ -322,7 +324,7 @@ export class WorldScene extends Phaser.Scene {
             this.activePauseReasons.add('dialog');
             this.syncPauseState();
             this.player.placeAt(nearbyDate.spot.boyPos.x, nearbyDate.spot.boyPos.y, nearbyDate.spot.boyPos.facing);
-            this.ensureCompanion(false);
+            this.ensureCompanion(false, true);
             if (this.companion) {
               this.companion.setPosition(nearbyDate.spot.girlPos.x, nearbyDate.spot.girlPos.y);
               this.companion.setFrame(
@@ -724,7 +726,12 @@ export class WorldScene extends Phaser.Scene {
     this.ambientEffects.buildForArea(this, areaId, mapDef);
     this.treeOverlay.buildForArea(this, areaId);
     this.wildlifeManager.buildForArea(this, areaId, mapDef);
-    this.dateSpotManager.spawnForArea(this, areaId, this.currentSave.endingCompleted);
+    this.dateSpotManager.spawnForArea(
+      this,
+      areaId,
+      this.currentSave.endingCompleted ||
+        this.currentSave.collectedLetterIds.length >= TOTAL_LETTERS
+    );
     this.letterManager.spawnForArea(this, areaId, collectedSet);
     this.endingManager.attach(
       this,
@@ -1009,8 +1016,8 @@ export class WorldScene extends Phaser.Scene {
     cam.setBounds(0, 0, area.widthPx, area.heightPx);
   };
 
-  private ensureCompanion(fromEndingHandoff = false): void {
-    if (!this.player || !this.currentSave.endingCompleted) return;
+  private ensureCompanion(fromEndingHandoff = false, forceForDate = false): void {
+    if (!this.player || (!this.currentSave.endingCompleted && !forceForDate)) return;
     if (this.endingWorldPhase === 'animating') return;
 
     const handoffPos = fromEndingHandoff ? this.endingManager.getGirlfriendPosition() : null;
@@ -1039,7 +1046,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private syncCompanion(): void {
-    this.dateSpotManager.setUnlocked(this.currentSave.endingCompleted);
+    this.dateSpotManager.setUnlocked(
+      this.currentSave.endingCompleted ||
+        this.currentSave.collectedLetterIds.length >= TOTAL_LETTERS
+    );
     if (this.currentSave.endingCompleted && this.endingWorldPhase !== 'animating') {
       this.ensureCompanion(false);
     } else if (this.companion) {

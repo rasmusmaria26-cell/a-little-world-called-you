@@ -323,8 +323,9 @@ export class AmbientEffects {
         // Subtle warm ground halo strictly BELOW the gift & characters (depth 4)
         this.addSoftLight(scene, 288, 152, 46, 0xffd08c, 0.2, 0.04, 4);
 
-        // Cozy draped fairy light strings connecting the courtyard lanterns!
-        this.addFairyLightString(scene, 13 * 16 + 8, 8 * 16 + 6, 22 * 16 + 8, 8 * 16 + 6, 18, 9);
+        // Cozy draped fairy light strings (south entrance & upper flanks, keeping gift box clear!)
+        this.addFairyLightString(scene, 13 * 16 + 8, 8 * 16 + 6, 16 * 16 + 10, 7 * 16 + 8, 8, 5);
+        this.addFairyLightString(scene, 19 * 16 + 6, 7 * 16 + 8, 22 * 16 + 8, 8 * 16 + 6, 8, 5);
         this.addFairyLightString(scene, 15 * 16 + 8, 19 * 16 + 6, 20 * 16 + 8, 19 * 16 + 6, 10, 6);
 
         const petals = scene.add.particles(0, 0, SPRITE_KEYS.particles, {

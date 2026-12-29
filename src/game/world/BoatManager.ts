@@ -1,21 +1,23 @@
 import Phaser from 'phaser';
 
-const BOAT_TEXTURE_KEY = 'pixel_rowboat';
+const BOAT_BACK_KEY = 'pixel_rowboat_back';
+const BOAT_FRONT_KEY = 'pixel_rowboat_front';
 const SKY_LANTERN_KEY = 'pixel_sky_lantern';
 
-export const BOAT_DOCK_WORLD = { x: 266, y: 152 };
-export const BOAT_CENTER_WORLD = { x: 344, y: 152 };
-export const BOAT_SHORE_EXIT_WORLD = { x: 234, y: 152 };
+export const BOAT_DOCK_WORLD = { x: 266, y: 156 };
+export const BOAT_CENTER_WORLD = { x: 344, y: 156 };
+export const BOAT_SHORE_EXIT_WORLD = { x: 232, y: 152 };
 
 /**
  * Manages the cute 8-bit wooden rowboat for the Moonlight Lake date:
- * - Renders the docked boat on the west shore above the bridge with a pulsing bow lantern
+ * - Layered back hull (depth 8) + riders seated inside (depth 10) + front gunwale rim & bow lantern (depth 14)
+ * - Larger 64x30 pixel-art boat (scale 1.25 -> ~80x38px) so it is clearly visible and unmistakable!
  * - Smoothly sails boy & girl to the center of the upper lake with water-wake ripples
- * - Supports cozy bobbing, gentle "Hold Hands" rocking, and "Release Lantern" floating lanterns
- * - Smoothly sails back to the dock when the date ends
+ * - Supports cozy bobbing, gentle "Hold Hands" rocking, and "Release Lantern" floating sky lanterns
  */
 export class BoatManager {
-  private boat: Phaser.GameObjects.Image | null = null;
+  private boatBack: Phaser.GameObjects.Image | null = null;
+  private boatFront: Phaser.GameObjects.Image | null = null;
   private lanternGlow: Phaser.GameObjects.Arc | null = null;
   private bobTween: Phaser.Tweens.Tween | null = null;
   private glowTween: Phaser.Tweens.Tween | null = null;
@@ -29,36 +31,44 @@ export class BoatManager {
     this.destroy();
     this.ensureTextures(scene);
 
-    const boat = scene.add.image(BOAT_DOCK_WORLD.x, BOAT_DOCK_WORLD.y, BOAT_TEXTURE_KEY);
-    boat.setOrigin(0.5, 0.5);
-    boat.setDepth(8);
-    this.boat = boat;
+    const boatBack = scene.add.image(BOAT_DOCK_WORLD.x, BOAT_DOCK_WORLD.y, BOAT_BACK_KEY);
+    boatBack.setOrigin(0.5, 0.5);
+    boatBack.setScale(1.22);
+    boatBack.setDepth(8);
+    this.boatBack = boatBack;
+
+    const boatFront = scene.add.image(BOAT_DOCK_WORLD.x, BOAT_DOCK_WORLD.y, BOAT_FRONT_KEY);
+    boatFront.setOrigin(0.5, 0.5);
+    boatFront.setScale(1.22);
+    boatFront.setDepth(14);
+    this.boatFront = boatFront;
+
     this.isDocked = true;
     this.isSailing = false;
 
-    const glow = scene.add.circle(BOAT_DOCK_WORLD.x + 15, BOAT_DOCK_WORLD.y - 3, 12, 0xffd58a, 0.24);
+    const glow = scene.add.circle(BOAT_DOCK_WORLD.x + 34, BOAT_DOCK_WORLD.y - 8, 17, 0xffd58a, 0.28);
     glow.setBlendMode(Phaser.BlendModes.ADD);
-    glow.setDepth(12);
+    glow.setDepth(16);
     this.lanternGlow = glow;
 
     this.bobTween = scene.tweens.add({
-      targets: boat,
-      y: { from: BOAT_DOCK_WORLD.y - 1, to: BOAT_DOCK_WORLD.y + 1.2 },
+      targets: [boatBack, boatFront],
+      y: { from: BOAT_DOCK_WORLD.y - 1.2, to: BOAT_DOCK_WORLD.y + 1.4 },
       duration: 1850,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
       onUpdate: () => {
-        if (this.lanternGlow && this.boat) {
-          this.lanternGlow.setPosition(this.boat.x + 15, this.boat.y - 3);
+        if (this.lanternGlow && this.boatBack) {
+          this.lanternGlow.setPosition(this.boatBack.x + 34, this.boatBack.y - 8);
         }
       },
     });
 
     this.glowTween = scene.tweens.add({
       targets: glow,
-      alpha: { from: 0.16, to: 0.34 },
-      scale: { from: 0.9, to: 1.15 },
+      alpha: { from: 0.18, to: 0.38 },
+      scale: { from: 0.92, to: 1.18 },
       duration: 1300,
       yoyo: true,
       repeat: -1,
@@ -67,8 +77,29 @@ export class BoatManager {
   }
 
   public getPosition(): { x: number; y: number } {
-    if (!this.boat) return { ...BOAT_DOCK_WORLD };
-    return { x: this.boat.x, y: this.boat.y };
+    if (!this.boatBack) return { ...BOAT_DOCK_WORLD };
+    return { x: this.boatBack.x, y: this.boatBack.y };
+  }
+
+  private placeBoatAndRiders(
+    bx: number,
+    by: number,
+    boy: Phaser.GameObjects.Sprite | null,
+    girl: Phaser.GameObjects.Sprite | null
+  ): void {
+    this.boatBack?.setX(bx);
+    this.boatFront?.setX(bx);
+    if (boy && boy.active) {
+      boy.setPosition(bx - 10, by - 5);
+      boy.setDepth(10);
+    }
+    if (girl && girl.active) {
+      girl.setPosition(bx + 10, by - 5);
+      girl.setDepth(10);
+    }
+    if (this.lanternGlow) {
+      this.lanternGlow.setPosition(bx + 34, by - 8);
+    }
   }
 
   public sailToCenter(
@@ -77,7 +108,7 @@ export class BoatManager {
     girl: Phaser.GameObjects.Sprite | null,
     onArrive?: () => void
   ): void {
-    if (!this.boat) {
+    if (!this.boatBack || !this.boatFront) {
       onArrive?.();
       return;
     }
@@ -86,46 +117,32 @@ export class BoatManager {
     this.isDocked = false;
     this.isSailing = true;
 
-    const placeRiders = (bx: number, by: number) => {
-      if (boy && boy.active) {
-        boy.setPosition(bx - 6, by - 4);
-        boy.setDepth(10);
-      }
-      if (girl && girl.active) {
-        girl.setPosition(bx + 6, by - 4);
-        girl.setDepth(10);
-      }
-      if (this.lanternGlow) {
-        this.lanternGlow.setPosition(bx + 15, by - 3);
-      }
-    };
-
-    placeRiders(this.boat.x, this.boat.y);
+    this.placeBoatAndRiders(this.boatBack.x, this.boatBack.y, boy, girl);
 
     // Subtle trailing water-wake ripples while sailing
     this.wakeTimer = scene.time.addEvent({
-      delay: 190,
+      delay: 180,
       loop: true,
       callback: () => {
-        if (!this.boat || !this.isSailing) return;
-        this.spawnWakeRipple(scene, this.boat.x - 14, this.boat.y + 4);
+        if (!this.boatBack || !this.isSailing) return;
+        this.spawnWakeRipple(scene, this.boatBack.x - 32, this.boatBack.y + 8);
       },
     });
 
     this.sailTween = scene.tweens.add({
-      targets: this.boat,
+      targets: [this.boatBack, this.boatFront],
       x: BOAT_CENTER_WORLD.x,
       duration: 2100,
       ease: 'Sine.easeInOut',
       onUpdate: () => {
-        if (!this.boat) return;
-        placeRiders(this.boat.x, this.boat.y);
+        if (!this.boatBack) return;
+        this.placeBoatAndRiders(this.boatBack.x, this.boatBack.y, boy, girl);
       },
       onComplete: () => {
         this.isSailing = false;
         this.stopWakeTimer();
-        if (this.boat) {
-          placeRiders(this.boat.x, this.boat.y);
+        if (this.boatBack) {
+          this.placeBoatAndRiders(this.boatBack.x, this.boatBack.y, boy, girl);
         }
         onArrive?.();
       },
@@ -138,7 +155,7 @@ export class BoatManager {
     girl: Phaser.GameObjects.Sprite | null,
     onArrive?: () => void
   ): void {
-    if (!this.boat) {
+    if (!this.boatBack || !this.boatFront) {
       onArrive?.();
       return;
     }
@@ -146,91 +163,77 @@ export class BoatManager {
     this.stopSail();
     this.isSailing = true;
 
-    const placeRiders = (bx: number, by: number) => {
-      if (boy && boy.active) {
-        boy.setPosition(bx - 6, by - 4);
-        boy.setDepth(10);
-      }
-      if (girl && girl.active) {
-        girl.setPosition(bx + 6, by - 4);
-        girl.setDepth(10);
-      }
-      if (this.lanternGlow) {
-        this.lanternGlow.setPosition(bx + 15, by - 3);
-      }
-    };
-
     this.wakeTimer = scene.time.addEvent({
-      delay: 190,
+      delay: 180,
       loop: true,
       callback: () => {
-        if (!this.boat || !this.isSailing) return;
-        this.spawnWakeRipple(scene, this.boat.x + 14, this.boat.y + 4);
+        if (!this.boatBack || !this.isSailing) return;
+        this.spawnWakeRipple(scene, this.boatBack.x + 32, this.boatBack.y + 8);
       },
     });
 
     this.sailTween = scene.tweens.add({
-      targets: this.boat,
+      targets: [this.boatBack, this.boatFront],
       x: BOAT_DOCK_WORLD.x,
       duration: 1850,
       ease: 'Sine.easeInOut',
       onUpdate: () => {
-        if (!this.boat) return;
-        placeRiders(this.boat.x, this.boat.y);
+        if (!this.boatBack) return;
+        this.placeBoatAndRiders(this.boatBack.x, this.boatBack.y, boy, girl);
       },
       onComplete: () => {
         this.isSailing = false;
         this.isDocked = true;
         this.stopWakeTimer();
-        if (this.boat) {
-          this.boat.setRotation(0);
-        }
+        this.boatBack?.setRotation(0);
+        this.boatFront?.setRotation(0);
         onArrive?.();
       },
     });
   }
 
   public rockBoat(scene: Phaser.Scene): void {
-    if (!this.boat) return;
+    if (!this.boatBack || !this.boatFront) return;
     scene.tweens.add({
-      targets: this.boat,
+      targets: [this.boatBack, this.boatFront],
       rotation: { from: -0.055, to: 0.055 },
       duration: 380,
       yoyo: true,
       repeat: 1,
       ease: 'Sine.easeInOut',
       onComplete: () => {
-        this.boat?.setRotation(0);
+        this.boatBack?.setRotation(0);
+        this.boatFront?.setRotation(0);
       },
     });
-    this.spawnWakeRipple(scene, this.boat.x, this.boat.y + 6);
+    this.spawnWakeRipple(scene, this.boatBack.x, this.boatBack.y + 10);
   }
 
   public releaseFloatingLantern(scene: Phaser.Scene): void {
     const origin = this.getPosition();
-    const lantern = scene.add.image(origin.x + 10, origin.y - 12, SKY_LANTERN_KEY);
+    const lantern = scene.add.image(origin.x + 18, origin.y - 16, SKY_LANTERN_KEY);
     lantern.setDepth(996);
-    lantern.setScale(1.0);
+    lantern.setScale(1.15);
     this.tempObjects.push(lantern);
 
-    const halo = scene.add.circle(lantern.x, lantern.y, 11, 0xffcf78, 0.28);
+    const halo = scene.add.circle(lantern.x, lantern.y, 13, 0xffcf78, 0.3);
     halo.setBlendMode(Phaser.BlendModes.ADD);
     halo.setDepth(995);
     this.tempObjects.push(halo);
 
     // Gentle glowing sky lantern rising toward the giant moon!
-    const driftX = (Math.random() - 0.5) * 34;
+    const driftX = (Math.random() - 0.5) * 44;
     scene.tweens.add({
       targets: lantern,
       x: origin.x + driftX,
-      y: -36 - Math.random() * 26,
-      scale: { from: 1.0, to: 0.58 },
+      y: -38 - Math.random() * 24,
+      scale: { from: 1.15, to: 0.62 },
       alpha: { from: 1, to: 0 },
       duration: 4200,
       ease: 'Sine.easeOut',
       onUpdate: () => {
         halo.setPosition(lantern.x, lantern.y);
-        halo.setAlpha(lantern.alpha * 0.3);
+        halo.setAlpha(lantern.alpha * 0.32);
         halo.setScale(lantern.scale);
       },
       onComplete: () => {
@@ -245,26 +248,26 @@ export class BoatManager {
     boy: Phaser.GameObjects.Sprite | null,
     girl: Phaser.GameObjects.Sprite | null
   ): void {
-    if (!this.boat || this.isDocked) return;
+    if (!this.boatBack || this.isDocked) return;
     if (boy && boy.active) {
-      boy.setY(this.boat.y - 4);
+      boy.setY(this.boatBack.y - 5);
     }
     if (girl && girl.active) {
-      girl.setY(this.boat.y - 4);
+      girl.setY(this.boatBack.y - 5);
     }
   }
 
   private spawnWakeRipple(scene: Phaser.Scene, x: number, y: number): void {
-    const ripple = scene.add.ellipse(x, y, 8, 3, 0xcad8ff, 0.32);
+    const ripple = scene.add.ellipse(x, y, 16, 4.5, 0xcad8ff, 0.34);
     ripple.setDepth(6);
     ripple.setBlendMode(Phaser.BlendModes.ADD);
     this.tempObjects.push(ripple);
 
     scene.tweens.add({
       targets: ripple,
-      scaleX: { from: 0.8, to: 2.8 },
-      scaleY: { from: 0.8, to: 1.9 },
-      alpha: { from: 0.36, to: 0 },
+      scaleX: { from: 0.85, to: 2.6 },
+      scaleY: { from: 0.85, to: 1.85 },
+      alpha: { from: 0.38, to: 0 },
       duration: 950,
       ease: 'Sine.easeOut',
       onComplete: () => {
@@ -275,45 +278,90 @@ export class BoatManager {
   }
 
   private ensureTextures(scene: Phaser.Scene): void {
-    if (!scene.textures.exists(BOAT_TEXTURE_KEY)) {
-      const tex = scene.textures.createCanvas(BOAT_TEXTURE_KEY, 40, 20);
+    // BACK HALF: curved inner hull, dark wood well, water shadow, bench seats (drawn behind characters)
+    if (!scene.textures.exists(BOAT_BACK_KEY)) {
+      const tex = scene.textures.createCanvas(BOAT_BACK_KEY, 64, 30);
       const ctx = tex?.getContext();
       if (tex && ctx) {
-        ctx.clearRect(0, 0, 40, 20);
-        // Subtle water shadow under hull
-        ctx.fillStyle = 'rgba(18, 25, 52, 0.52)';
-        ctx.fillRect(5, 16, 30, 3);
-        // Outer dark wood hull contour
-        ctx.fillStyle = '#3B231A';
-        ctx.fillRect(4, 11, 32, 6);
-        ctx.fillRect(2, 9, 36, 4);
-        ctx.fillRect(6, 15, 28, 2);
-        // Warm curved oak planks
-        ctx.fillStyle = '#7A4E36';
-        ctx.fillRect(3, 10, 34, 4);
-        ctx.fillRect(6, 13, 28, 3);
-        // Highlight wood rim
-        ctx.fillStyle = '#B87D56';
-        ctx.fillRect(4, 9, 32, 2);
-        ctx.fillRect(8, 12, 24, 1);
-        // Cozy dark inner well + plank bench seats
-        ctx.fillStyle = '#4E3122';
-        ctx.fillRect(6, 10, 28, 2);
-        ctx.fillStyle = '#9C6B49';
-        ctx.fillRect(10, 10, 5, 2);
-        ctx.fillRect(23, 10, 5, 2);
-        // Tiny bow lantern post + warm glowing lamp at right bow!
-        ctx.fillStyle = '#3B231A';
-        ctx.fillRect(34, 4, 1, 6);
-        ctx.fillRect(34, 4, 3, 1);
-        ctx.fillStyle = '#FFF4C2';
-        ctx.fillRect(35, 6, 3, 3);
-        ctx.fillStyle = '#FFD07A';
-        ctx.fillRect(36, 7, 1, 1);
-        // Small wooden oar resting along side
+        ctx.clearRect(0, 0, 64, 30);
+        // Water reflection / shadow beneath boat
+        ctx.fillStyle = 'rgba(14, 20, 44, 0.56)';
+        ctx.fillRect(8, 24, 48, 4);
+        ctx.fillRect(12, 27, 40, 2);
+        // Back outer outline
+        ctx.fillStyle = '#331D15';
+        ctx.fillRect(4, 11, 56, 6);
+        ctx.fillRect(2, 9, 60, 4);
+        // Warm back wood rim
+        ctx.fillStyle = '#9C6844';
+        ctx.fillRect(4, 10, 56, 3);
+        ctx.fillStyle = '#C78E63';
+        ctx.fillRect(6, 10, 52, 1);
+        // Cozy dark wooden interior well
+        ctx.fillStyle = '#4A2C1E';
+        ctx.fillRect(6, 12, 52, 6);
+        // Plank bench seats + cute pink cushion on each seat!
+        ctx.fillStyle = '#7F5235';
+        ctx.fillRect(14, 13, 12, 3);
+        ctx.fillRect(36, 13, 12, 3);
+        ctx.fillStyle = '#E8A5B8';
+        ctx.fillRect(16, 13, 8, 2);
+        ctx.fillRect(38, 13, 8, 2);
+        tex.refresh();
+      }
+    }
+
+    // FRONT HALF: curved oak outer hull wall, planks, oars, bow lantern (drawn IN FRONT of riders' legs!)
+    if (!scene.textures.exists(BOAT_FRONT_KEY)) {
+      const tex = scene.textures.createCanvas(BOAT_FRONT_KEY, 64, 30);
+      const ctx = tex?.getContext();
+      if (tex && ctx) {
+        ctx.clearRect(0, 0, 64, 30);
+        // Outer dark contour of front curved hull
+        ctx.fillStyle = '#2F1B13';
+        ctx.fillRect(2, 15, 60, 4);
+        ctx.fillRect(5, 19, 54, 4);
+        ctx.fillRect(9, 23, 46, 3);
+        ctx.fillRect(14, 25, 36, 2);
+        // Warm layered oak hull planks
+        ctx.fillStyle = '#855336';
+        ctx.fillRect(4, 16, 56, 3);
+        ctx.fillRect(7, 19, 50, 3);
+        ctx.fillStyle = '#6E4229';
+        ctx.fillRect(10, 22, 44, 3);
+        // Crisp bright wooden gunwale rim along top edge of front wall
+        ctx.fillStyle = '#C99065';
+        ctx.fillRect(3, 15, 58, 2);
+        ctx.fillStyle = '#DFAD82';
+        ctx.fillRect(7, 15, 50, 1);
+        // Plank seam lines for cozy hand-crafted detail
+        ctx.fillStyle = '#52301E';
+        ctx.fillRect(6, 19, 52, 1);
+        ctx.fillRect(10, 22, 44, 1);
+        // Brass rivet trim dots
+        ctx.fillStyle = '#E8C587';
+        ctx.fillRect(12, 17, 1, 1);
+        ctx.fillRect(24, 17, 1, 1);
+        ctx.fillRect(38, 17, 1, 1);
+        ctx.fillRect(50, 17, 1, 1);
+        // Resting wooden oar dipping gently on front side
         ctx.fillStyle = '#C9986E';
-        ctx.fillRect(15, 14, 10, 1);
-        ctx.fillRect(12, 13, 3, 2);
+        ctx.fillRect(22, 20, 18, 2);
+        ctx.fillStyle = '#9E6D47';
+        ctx.fillRect(18, 21, 5, 3);
+        // Curved bow lantern post + glowing warm lantern at right bow!
+        ctx.fillStyle = '#2F1B13';
+        ctx.fillRect(55, 5, 2, 11);
+        ctx.fillRect(55, 5, 5, 2);
+        ctx.fillStyle = '#8C5232';
+        ctx.fillRect(58, 7, 5, 1);
+        ctx.fillRect(58, 12, 5, 1);
+        ctx.fillStyle = '#FFF4C2';
+        ctx.fillRect(58, 8, 5, 4);
+        ctx.fillStyle = '#FFD07A';
+        ctx.fillRect(59, 9, 3, 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(60, 9, 1, 1);
         tex.refresh();
       }
     }
@@ -398,13 +446,21 @@ export class BoatManager {
       }
       this.lanternGlow = null;
     }
-    if (this.boat) {
+    if (this.boatFront) {
       try {
-        this.boat.destroy();
+        this.boatFront.destroy();
       } catch {
         // Ignore cleanup errors.
       }
-      this.boat = null;
+      this.boatFront = null;
+    }
+    if (this.boatBack) {
+      try {
+        this.boatBack.destroy();
+      } catch {
+        // Ignore cleanup errors.
+      }
+      this.boatBack = null;
     }
     this.isDocked = true;
     this.isSailing = false;

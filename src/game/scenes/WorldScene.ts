@@ -367,7 +367,7 @@ export class WorldScene extends Phaser.Scene {
               const vh = Math.max(1, this.scale.height);
               // Expand vertical bounds temporarily so the starry night sky + giant moon live inside the real Lake scene
               cam.setBounds(0, -180, area.widthPx, area.heightPx + 180);
-              const dateZoom = Math.max(vw / 440, vh / 290);
+              const dateZoom = Math.max(vw / 480, vh / 320);
               this.moonSkyLayer.show(this, BOAT_CENTER_WORLD.x);
               // Smoothly sail boat with both characters from west dock out to center of the upper lake!
               this.boatManager.sailToCenter(this, this.player, this.companion, () => {
@@ -379,7 +379,7 @@ export class WorldScene extends Phaser.Scene {
                   BOAT_CENTER_WORLD
                 );
               });
-              cam.pan(BOAT_CENTER_WORLD.x, 78, 2100, 'Sine.easeInOut');
+              cam.pan(BOAT_CENTER_WORLD.x, 102, 2100, 'Sine.easeInOut');
               this.tweens.add({
                 targets: cam,
                 zoom: dateZoom,

@@ -177,6 +177,8 @@ export class WorldScene extends Phaser.Scene {
     this.bindBusEvents();
     this.bindDomPersistence();
     this.exposeDiagnosticSnapshot();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.updateCameraZoom, this);
+    this.updateCameraZoom();
 
     gameEventBus.emit('world:ready', {
       area: this.currentAreaId,
@@ -335,16 +337,16 @@ export class WorldScene extends Phaser.Scene {
       this.refreshGates();
     }
 
-    // Map the world mail sprite position to browser viewport coordinates
+    // Map the world mail sprite position to exact browser viewport coordinates (zoom-aware!)
     let originX: number | undefined;
     let originY: number | undefined;
     const pos = this.letterManager.getLetterPosition(letterId);
     if (pos && this.game?.canvas && this.cameras?.main) {
       const rect = this.game.canvas.getBoundingClientRect();
-      const cam = this.cameras.main;
-      if (rect.width > 0 && rect.height > 0 && cam.width > 0 && cam.height > 0) {
-        originX = rect.left + ((pos.x - cam.scrollX) / cam.width) * rect.width;
-        originY = rect.top + ((pos.y - cam.scrollY) / cam.height) * rect.height;
+      const view = this.cameras.main.worldView;
+      if (rect.width > 0 && rect.height > 0 && view.width > 0 && view.height > 0) {
+        originX = rect.left + ((pos.x - view.x) / view.width) * rect.width;
+        originY = rect.top + ((pos.y - view.y) / view.height) * rect.height;
       }
     }
 
@@ -632,6 +634,7 @@ export class WorldScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, area.widthPx, area.heightPx);
     this.cameras.main.setBounds(0, 0, area.widthPx, area.heightPx);
     this.cameras.main.setRoundPixels(true);
+    this.updateCameraZoom();
 
     const { result, mapDef } = this.areaBuilder.buildArea(
       this,
@@ -886,6 +889,8 @@ export class WorldScene extends Phaser.Scene {
       window.removeEventListener('pagehide', this.onPageHide);
     }
 
+    this.scale.off(Phaser.Scale.Events.RESIZE, this.updateCameraZoom, this);
+
     for (const unsub of this.unsubscribers) {
       unsub();
     }
@@ -906,6 +911,22 @@ export class WorldScene extends Phaser.Scene {
       this.companion = null;
     }
   }
+
+  private readonly updateCameraZoom = (): void => {
+    const cam = this.cameras?.main;
+    if (!cam) return;
+    const area = AREAS[this.currentAreaId];
+    const vw = Math.max(1, this.scale.width);
+    const vh = Math.max(1, this.scale.height);
+
+    // Cozy pixel-art zoom matched to viewport, never extending beyond map bounds
+    // (zero blue bars, zero CSS cropping, camera stops cleanly at every wall/corner!)
+    const baseZoom = Math.max(vw / GAME_WIDTH, vh / GAME_HEIGHT);
+    const minZoomX = vw / area.widthPx;
+    const minZoomY = vh / area.heightPx;
+    cam.setZoom(Math.max(baseZoom, minZoomX, minZoomY));
+    cam.setBounds(0, 0, area.widthPx, area.heightPx);
+  };
 
   private ensureCompanion(fromEndingHandoff = false): void {
     if (!this.player || !this.currentSave.endingCompleted) return;

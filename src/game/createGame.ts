@@ -3,23 +3,19 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../shared/areas.ts';
 import { BootScene } from './scenes/BootScene.ts';
 import { WorldScene } from './scenes/WorldScene.ts';
 
-function pickScaleMode(): Phaser.Scale.ScaleModeType {
-  return Phaser.Scale.NONE;
-}
-
 export function createGame(parent: HTMLElement): Phaser.Game {
-  const game = new Phaser.Game({
+  return new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    width: GAME_WIDTH,
-    height: GAME_HEIGHT,
+    width: parent.clientWidth || GAME_WIDTH,
+    height: parent.clientHeight || GAME_HEIGHT,
     backgroundColor: '#26334D',
     pixelArt: true,
     roundPixels: true,
     antialias: false,
     antialiasGL: false,
     scale: {
-      mode: Phaser.Scale.NONE,
+      mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.NO_CENTER,
     },
     physics: {
@@ -31,15 +27,4 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     },
     scene: [BootScene, WorldScene],
   });
-
-  const handleResize = () => {
-    void pickScaleMode;
-  };
-
-  window.addEventListener('resize', handleResize);
-  game.events.once(Phaser.Core.Events.DESTROY, () => {
-    window.removeEventListener('resize', handleResize);
-  });
-
-  return game;
 }

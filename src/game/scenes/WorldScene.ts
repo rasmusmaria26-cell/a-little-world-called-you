@@ -330,14 +330,15 @@ export class WorldScene extends Phaser.Scene {
           : null;
 
       if (nearbyDate) {
-        const unlocked =
-          this.currentSave.endingCompleted ||
-          this.currentSave.collectedLetterIds.length >= TOTAL_LETTERS;
+        const collectedCount = this.currentSave.collectedLetterIds.length;
+        const unlocked = this.currentSave.endingCompleted;
         this.setNearbyTargetAndPrompt(
           { kind: 'gate', x: nearbyDate.x, y: nearbyDate.y },
           unlocked
             ? `Press E — ${nearbyDate.spot.title} ♥`
-            : `${nearbyDate.spot.title} (unlocks after 26 letters)`
+            : collectedCount >= TOTAL_LETTERS
+              ? `${nearbyDate.spot.title} (open the gift in the Garden first)`
+              : `${nearbyDate.spot.title} (unlocks after all 26 letters & gift)`
         );
         if (interactPressed) {
           if (unlocked) {
@@ -422,8 +423,11 @@ export class WorldScene extends Phaser.Scene {
             gameEventBus.emit('world:gate-locked', {
               targetArea: nearbyDate.spot.area,
               requiredCount: TOTAL_LETTERS,
-              currentCount: this.currentSave.collectedLetterIds.length,
-              message: `Collect all ${TOTAL_LETTERS} letters to enjoy ${nearbyDate.spot.title} together ♥`,
+              currentCount: collectedCount,
+              message:
+                collectedCount >= TOTAL_LETTERS
+                  ? `Open your birthday gift beneath the cherry blossom tree to unlock ${nearbyDate.spot.title}!`
+                  : `Collect all ${TOTAL_LETTERS} letters and open your birthday gift to enjoy ${nearbyDate.spot.title} together!`,
             });
           }
           if (this.activeDateId === 'lake_moon' && !this.isBoatTransitioning) {
@@ -475,6 +479,7 @@ export class WorldScene extends Phaser.Scene {
 
       this.letterManager.markCollected(letterId);
       this.refreshGates();
+      this.syncCompanion();
     }
 
     // Map the world mail sprite position to exact browser viewport coordinates (zoom-aware!)
@@ -510,6 +515,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.endingWorldPhase = 'animating';
     this.currentSave.endingCompleted = true;
+    this.dateSpotManager.setUnlocked(true);
     this.persistSaveState();
 
     gameEventBus.emit('gift:triggered');
@@ -858,8 +864,7 @@ export class WorldScene extends Phaser.Scene {
     this.dateSpotManager.spawnForArea(
       this,
       areaId,
-      this.currentSave.endingCompleted ||
-        this.currentSave.collectedLetterIds.length >= TOTAL_LETTERS
+      this.currentSave.endingCompleted
     );
     if (areaId === 'lake') {
       this.boatManager.spawn(this);
@@ -1185,10 +1190,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private syncCompanion(): void {
-    this.dateSpotManager.setUnlocked(
-      this.currentSave.endingCompleted ||
-        this.currentSave.collectedLetterIds.length >= TOTAL_LETTERS
-    );
+    this.dateSpotManager.setUnlocked(this.currentSave.endingCompleted);
     if (this.currentSave.endingCompleted && this.endingWorldPhase !== 'animating') {
       this.ensureCompanion(false);
     } else if (this.companion) {

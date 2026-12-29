@@ -3,12 +3,15 @@ import type { AreaId, FacingDirection } from '../shared/types.ts';
 export interface DateActionDefinition {
   id:
     | 'sip_tea'
+    | 'play_music'
     | 'hold_hands'
     | 'share_cupcake'
     | 'butterflies'
+    | 'blow_dandelions'
     | 'make_wish'
     | 'release_lantern'
     | 'petal_shower'
+    | 'light_lanterns'
     | 'cuddle';
   label: string;
   reaction: string;
@@ -37,13 +40,18 @@ export const DATE_SPOTS: readonly DateSpotDefinition[] = [
     boyPos: { x: 11 * 16 + 2, y: 7.5 * 16 + 4, facing: 'right' },
     girlPos: { x: 12 * 16 + 14, y: 7.5 * 16 + 4, facing: 'left' },
     message:
-      'Two warm mugs of tea, your favorite quiet room, and nowhere else in the world I would rather be.',
+      'Two warm mugs of tea, golden afternoon light, and nowhere else in the world I would rather be.',
     propKey: 'tea_tray',
     actions: [
       {
         id: 'sip_tea',
         label: 'Clink Mugs',
-        reaction: "Clink! Here's to a thousand cozy mornings together ♥",
+        reaction: "Clink! Here's to a thousand cozy mornings together",
+      },
+      {
+        id: 'play_music',
+        label: 'Play Music',
+        reaction: 'Our favorite melody filling the sunlit room.',
       },
       {
         id: 'hold_hands',
@@ -67,12 +75,17 @@ export const DATE_SPOTS: readonly DateSpotDefinition[] = [
       {
         id: 'share_cupcake',
         label: 'Share Cupcake',
-        reaction: 'You always get the sweetest bite first! ♥',
+        reaction: 'You always get the sweetest bite first!',
       },
       {
         id: 'butterflies',
         label: 'Call Butterflies',
         reaction: 'Even the butterflies came over to say happy birthday!',
+      },
+      {
+        id: 'blow_dandelions',
+        label: 'Blow Dandelions',
+        reaction: 'Watching little wishes drift across the sunny breeze.',
       },
     ],
   },
@@ -110,15 +123,20 @@ export const DATE_SPOTS: readonly DateSpotDefinition[] = [
     title: 'Cherry Blossom Bench Date',
     tileX: 11.5,
     tileY: 16,
-    boyPos: { x: 11 * 16 + 2, y: 16 * 16 + 4, facing: 'right' },
-    girlPos: { x: 12 * 16 + 14, y: 16 * 16 + 4, facing: 'left' },
+    boyPos: { x: 11 * 16 + 4, y: 16 * 16 + 2, facing: 'down' },
+    girlPos: { x: 12 * 16 + 12, y: 16 * 16 + 2, facing: 'down' },
     message:
-      'Beneath falling sakura petals and twinkling fairy lights, every single wish still leads straight back to you.',
+      'Seated together beneath falling sakura petals and twinkling fairy lights, every wish still leads straight to you.',
     actions: [
       {
         id: 'petal_shower',
         label: 'Petal Shower',
-        reaction: 'A breeze of pink blossoms just for us! ♥',
+        reaction: 'A breeze of pink blossoms just for us!',
+      },
+      {
+        id: 'light_lanterns',
+        label: 'Light Lanterns',
+        reaction: 'Warm golden light glowing up through the cherry tree.',
       },
       {
         id: 'cuddle',

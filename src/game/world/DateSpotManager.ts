@@ -341,6 +341,27 @@ export class DateSpotManager {
         break;
       }
 
+      case 'play_music': {
+        hopActor(boy, 1);
+        hopActor(girl, -1);
+        spawnBurst(8, [0xffe8a6, 0xf5a6be, 0xd8c8f0], 24);
+        break;
+      }
+
+      case 'blow_dandelions': {
+        hopActor(boy, 2);
+        hopActor(girl, 2);
+        spawnBurst(8, [0xfffdf5, 0xffe8a6], 22);
+        break;
+      }
+
+      case 'light_lanterns': {
+        hopActor(boy, 0);
+        hopActor(girl, 0);
+        spawnBurst(12, [0xffcf78, 0xffe8a6, 0xffb8ce], 30);
+        break;
+      }
+
       case 'petal_shower': {
         hopActor(boy, 2);
         hopActor(girl, -2);

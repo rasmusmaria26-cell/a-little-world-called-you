@@ -34,6 +34,7 @@ import {
   BOAT_SHORE_EXIT_WORLD,
   BoatManager,
 } from '../world/BoatManager.ts';
+import { DateSceneEnhancer } from '../world/DateSceneEnhancer.ts';
 import { DateSpotManager } from '../world/DateSpotManager.ts';
 import { EndingManager } from '../world/EndingManager.ts';
 import { LetterManager, LETTER_PROXIMITY_RADIUS_PX } from '../world/LetterManager.ts';
@@ -70,6 +71,7 @@ export class WorldScene extends Phaser.Scene {
   private treeOverlay = new TreeOverlay();
   private wildlifeManager = new WildlifeManager();
   private dateSpotManager = new DateSpotManager();
+  private dateSceneEnhancer = new DateSceneEnhancer();
   private boatManager = new BoatManager();
   private moonSkyLayer = new MoonSkyLayer();
   private letterManager = new LetterManager();
@@ -388,12 +390,23 @@ export class WorldScene extends Phaser.Scene {
               });
             } else {
               this.dateSpotManager.startDateHearts(this, this.player, this.companion);
+              this.dateSceneEnhancer.showForDate(
+                this,
+                nearbyDate.spot.id,
+                nearbyDate.x,
+                nearbyDate.y
+              );
+              // Ensure boy & girl sit clearly INSIDE the layered garden bench!
+              if (nearbyDate.spot.id === 'garden_bench') {
+                this.player.setDepth(Math.round(nearbyDate.y));
+                this.companion?.setDepth(Math.round(nearbyDate.y));
+              }
               // Gently zoom closer & shift couple into upper screen so the compact bottom date bar never hides them
-              cam.pan(nearbyDate.x, nearbyDate.y + 24, 420, 'Sine.easeInOut');
+              cam.pan(nearbyDate.x, nearbyDate.y + 18, 520, 'Sine.easeInOut');
               this.tweens.add({
                 targets: cam,
-                zoom: cam.zoom * 1.18,
-                duration: 500,
+                zoom: cam.zoom * 1.15,
+                duration: 560,
                 ease: 'Sine.easeInOut',
               });
             }
@@ -700,11 +713,16 @@ export class WorldScene extends Phaser.Scene {
           } else if (actionId === 'hold_hands') {
             this.boatManager.rockBoat(this);
           }
-        } else if (
-          dateId === 'meadow_picnic' &&
-          (actionId === 'share_cupcake' || actionId === 'butterflies')
-        ) {
-          this.wildlifeManager.gatherBirdsNear(this, 312, 264);
+        } else if (dateId === 'bedroom_tea' && actionId === 'play_music') {
+          this.dateSceneEnhancer.playMusicNotes(this, 192, 120);
+        } else if (dateId === 'meadow_picnic') {
+          if (actionId === 'share_cupcake' || actionId === 'butterflies') {
+            this.wildlifeManager.gatherBirdsNear(this, 312, 264);
+          } else if (actionId === 'blow_dandelions') {
+            this.dateSceneEnhancer.playDandelions(this, 312, 264);
+          }
+        } else if (dateId === 'garden_bench' && actionId === 'light_lanterns') {
+          this.dateSceneEnhancer.playLightLanterns(this, 192, 264);
         }
         this.dateSpotManager.playDateAction(this, actionId, this.player, this.companion, origin);
       })
@@ -715,6 +733,7 @@ export class WorldScene extends Phaser.Scene {
         const wasMoonDate = this.activeDateId === 'lake_moon';
         this.activeDateId = null;
         this.dateSpotManager.stopDateHearts();
+        this.dateSceneEnhancer.fadeOutAndDestroy(this);
         this.player?.setScale(1, 1);
         this.companion?.setScale(1, 1);
 
@@ -844,6 +863,8 @@ export class WorldScene extends Phaser.Scene {
     );
     if (areaId === 'lake') {
       this.boatManager.spawn(this);
+    } else if (areaId === 'garden') {
+      this.dateSceneEnhancer.spawnGardenBench(this, 192, 264);
     }
     this.letterManager.spawnForArea(this, areaId, collectedSet);
     this.endingManager.attach(
@@ -991,6 +1012,7 @@ export class WorldScene extends Phaser.Scene {
     this.treeOverlay.destroy();
     this.wildlifeManager.destroy();
     this.dateSpotManager.destroy();
+    this.dateSceneEnhancer.destroy();
     this.boatManager.destroy();
     this.moonSkyLayer.destroy();
     this.activeDateId = null;

@@ -244,7 +244,13 @@ export class WorldScene extends Phaser.Scene {
 
     if (!movementPaused) {
       const vec = this.inputController.getMovementVector();
-      this.player.applyMovement(vec.x, vec.y);
+      const stepSurface: 'wood' | 'grass' | 'stone' =
+        this.currentAreaId === 'bedroom'
+          ? 'wood'
+          : this.currentAreaId === 'lake'
+            ? 'stone'
+            : 'grass';
+      this.player.applyMovement(vec.x, vec.y, stepSurface);
       this.companion?.follow(this.player, delta);
 
       const nearbyLetter = this.letterManager.findNearestWithinRadius(
@@ -456,6 +462,26 @@ export class WorldScene extends Phaser.Scene {
       if (transitioned) {
         return;
       }
+
+      // Priority 4: Cozy inspectable non-quest flavor props (Stardew / Undertale charm!)
+      if (!nearbyLetter && !giftNearby && !nearbyDate && this.currentNearbyTarget === null) {
+        const flavor = this.findNearbyFlavorSpot(this.player.x, this.player.y);
+        if (flavor) {
+          this.setNearbyTargetAndPrompt(
+            { kind: 'gate', x: flavor.x, y: flavor.y },
+            `Press E to inspect ${flavor.label}`
+          );
+          if (interactPressed) {
+            audioManager.playSfx('sfx_ui_click');
+            gameEventBus.emit('world:gate-locked', {
+              targetArea: this.currentAreaId,
+              requiredCount: 0,
+              currentCount: 0,
+              message: flavor.text,
+            });
+          }
+        }
+      }
     }
 
     if (this.activeDateId === 'lake_moon' && !this.isBoatTransitioning) {
@@ -621,21 +647,78 @@ export class WorldScene extends Phaser.Scene {
     return false;
   }
 
+  private isAreaTransitioning = false;
+
+  private findNearbyFlavorSpot(
+    px: number,
+    py: number
+  ): { x: number; y: number; label: string; text: string } | null {
+    const spots: Record<
+      AreaId,
+      Array<{ x: number; y: number; label: string; text: string }>
+    > = {
+      bedroom: [
+        { x: 56, y: 60, label: 'Sleeping Cat Cushion', text: 'Soft and warm — looks like the coziest nap spot in the house.' },
+        { x: 176, y: 32, label: 'Vinyl Record Player', text: 'A gentle love song is quietly waiting on the turntable.' },
+        { x: 128, y: 12, label: 'Framed Photo', text: 'Still my favorite little memory hanging right on the wall.' },
+      ],
+      meadow: [
+        { x: 40, y: 186, label: 'Little Cottage', text: 'Smoke curls softly from the chimney. Home sweet home!' },
+        { x: 568, y: 180, label: 'Wooden Signpost', text: '"Eastward lies The Moonlight Lake — listen for the crickets."' },
+        { x: 176, y: 280, label: 'Wooden Bench', text: 'Warm sunshine, gentle breeze, and endless flowers to admire.' },
+      ],
+      lake: [
+        { x: 244, y: 152, label: 'Wooden Dock', text: 'The little oak rowboat bobs gently against the quiet dock.' },
+        { x: 226, y: 180, label: 'Stone Lantern', text: 'Its warm glow reflects softly across the rippling lake water.' },
+      ],
+      garden: [
+        { x: 288, y: 218, label: 'Sakura Arch', text: 'Pink petals drift gently through the archway above you.' },
+        { x: 432, y: 200, label: 'Petal Fountain', text: 'Soft ripples dance around floating pink cherry blossoms.' },
+        { x: 384, y: 248, label: 'Courtyard Bench', text: 'A quiet little bench overlooking the glowing sakura garden.' },
+      ],
+    };
+
+    const list = spots[this.currentAreaId];
+    for (const s of list) {
+      if (Phaser.Math.Distance.Between(px, py, s.x, s.y) <= 26) {
+        return s;
+      }
+    }
+    return null;
+  }
+
   private transitionThroughGate(gate: GateRuntime, time: number): void {
-    this.gateTransitionCooldownUntil = time + 350;
+    if (this.isAreaTransitioning) return;
+    this.isAreaTransitioning = true;
+    this.gateTransitionCooldownUntil = time + 650;
     const fromArea = this.currentAreaId;
     const targetArea = gate.definition.targetArea;
     const spawn = AREAS[targetArea].entrySpawns[fromArea] ?? AREAS[targetArea].defaultSpawn;
 
     audioManager.playSfx('sfx_area_transition');
-    this.loadArea(targetArea, {
-      x: spawn.x,
-      y: spawn.y,
-      facing: spawn.facing,
+    this.activePauseReasons.add('dialog');
+    this.syncPauseState();
+
+    // Silky smooth cozy fade-to-twilight scene transition (zero harsh frame flashes!)
+    const cam = this.cameras.main;
+    cam.fadeOut(220, 26, 22, 43);
+    cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      if (this.isShutDown) return;
+      this.loadArea(targetArea, {
+        x: spawn.x,
+        y: spawn.y,
+        facing: spawn.facing,
+      });
+      audioManager.playBgm(AREAS[targetArea].musicKey);
+      audioManager.playAmbience(this.getAmbienceForArea(targetArea));
+      this.flushPositionSave();
+      cam.fadeIn(280, 26, 22, 43);
+      cam.once(Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE, () => {
+        this.isAreaTransitioning = false;
+        this.activePauseReasons.delete('dialog');
+        this.syncPauseState();
+      });
     });
-    audioManager.playBgm(AREAS[targetArea].musicKey);
-    audioManager.playAmbience(this.getAmbienceForArea(targetArea));
-    this.flushPositionSave();
   }
 
   private setNearbyTargetAndPrompt(

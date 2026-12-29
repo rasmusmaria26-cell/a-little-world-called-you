@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audioManager } from '../../audio/AudioManager.ts';
 import { PLAYER_ANIMATIONS, SPRITE_KEYS } from '../assets/assetConfig.ts';
 import type { FacingDirection } from '../../shared/types.ts';
 
@@ -70,7 +71,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.updateDepth();
   }
 
-  public applyMovement(inputX: number, inputY: number): void {
+  public applyMovement(inputX: number, inputY: number, surface: 'wood' | 'grass' | 'stone' = 'grass'): void {
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     if (!body) return;
 
@@ -109,10 +110,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.anims.play(walkAnim, true);
     }
 
-    // Spawn cozy rate-limited footstep dust puffs behind the player's boots
+    // Spawn cozy rate-limited footstep dust puffs + gentle surface-aware step audio
     const now = this.scene.time.now;
-    if (now - this.stepDustTimer >= 190) {
+    if (now - this.stepDustTimer >= 210) {
       this.stepDustTimer = now;
+      audioManager.playFootstep(surface);
       const puff = this.scene.add.circle(
         this.x + (Math.random() - 0.5) * 4,
         this.y + 7,

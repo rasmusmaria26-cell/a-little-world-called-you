@@ -505,6 +505,44 @@ export class WorldAtmosphere {
         }
       }
 
+      // Animated gentle moonlit shoreline foam strips where water meets grass banks
+      const foamEdges: Phaser.GameObjects.Rectangle[] = [];
+      for (let r = 2; r <= 25; r += 1) {
+        for (let c = 16; c <= 26; c += 1) {
+          const id = mapDef.groundData[r][c];
+          if (id !== T.WATER_A && id !== T.WATER_B) continue;
+          const isWater = (cc: number, rr: number) => {
+            if (rr < 0 || cc < 0 || rr >= mapDef.rows || cc >= mapDef.cols) return false;
+            const nid = mapDef.groundData[rr][cc];
+            return nid === T.WATER_A || nid === T.WATER_B || nid === T.WATER_ROCK || nid === T.BRIDGE_DECK;
+          };
+          if (!isWater(c - 1, r)) {
+            const f = scene.add.rectangle(c * 16 + 1, r * 16 + 8, 2, 12, 0xd8e8ff, 0.22);
+            f.setDepth(2);
+            this.objects.push(f);
+            foamEdges.push(f);
+          }
+          if (!isWater(c + 1, r)) {
+            const f = scene.add.rectangle(c * 16 + 15, r * 16 + 8, 2, 12, 0xd8e8ff, 0.22);
+            f.setDepth(2);
+            this.objects.push(f);
+            foamEdges.push(f);
+          }
+        }
+      }
+      if (foamEdges.length > 0) {
+        this.tweens.push(
+          scene.tweens.add({
+            targets: foamEdges,
+            alpha: { from: 0.1, to: 0.32 },
+            duration: 1900,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          })
+        );
+      }
+
       // Soft expanding water ripple rings around lake rocks
       const rockCoords = [
         [19, 6],

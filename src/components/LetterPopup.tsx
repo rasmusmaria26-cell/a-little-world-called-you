@@ -217,12 +217,27 @@ export function LetterPopup({
 
   useEffect(() => {
     if (letterId === null || visibleChars >= fullMessage.length) return;
-    const delay = visibleChars === 0 ? 520 : TYPEWRITER_CHAR_MS;
+    const prevChar = visibleChars > 0 ? fullMessage[visibleChars - 1] : '';
+    const isPausePunc = prevChar === ',' || prevChar === ';';
+    const isStopPunc = prevChar === '.' || prevChar === '!' || prevChar === '?';
+    const delay =
+      visibleChars === 0
+        ? 520
+        : isStopPunc
+          ? 240
+          : isPausePunc
+            ? 140
+            : TYPEWRITER_CHAR_MS;
+
     const step = window.setTimeout(() => {
+      const nextChar = fullMessage[visibleChars] ?? '';
+      if (visibleChars % 2 === 0 && /[a-zA-Z0-9]/.test(nextChar)) {
+        audioManager.playTypeBlip();
+      }
       setVisibleChars((c) => Math.min(fullMessage.length, c + 1));
     }, delay);
     return () => window.clearTimeout(step);
-  }, [letterId, visibleChars, fullMessage.length]);
+  }, [letterId, visibleChars, fullMessage]);
 
   const revealAll = useCallback(() => {
     setVisibleChars(fullMessage.length);

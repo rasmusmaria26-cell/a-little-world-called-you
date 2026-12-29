@@ -459,6 +459,81 @@ export class AudioManager {
     }
   }
 
+  /** Soft surface-aware footstep tap/rustle synced to the player walk cycle. */
+  playFootstep(surface: 'wood' | 'grass' | 'stone'): void {
+    if (!this.isUnlocked || this.config.muted || this.config.volume <= 0) return;
+    const ctx = this.ensureContext();
+    const sfxGain = this.sfxGain;
+    if (!ctx || !sfxGain) return;
+
+    try {
+      const now = ctx.currentTime;
+      if (surface === 'wood') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const baseFreq = 135 + Math.random() * 28;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(72, now + 0.045);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.06, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(sfxGain);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      } else {
+        const dur = surface === 'grass' ? 0.065 : 0.04;
+        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i += 1) {
+          data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = surface === 'grass' ? 'bandpass' : 'highpass';
+        filter.frequency.value = surface === 'grass' ? 1400 + Math.random() * 380 : 1900 + Math.random() * 400;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(surface === 'grass' ? 0.032 : 0.025, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(sfxGain);
+        src.start(now);
+      }
+    } catch {
+      // Ignore scheduling errors.
+    }
+  }
+
+  /** Delicate Undertale/cozy-indie typewriter voice blip with gentle random pitch jitter. */
+  playTypeBlip(): void {
+    if (!this.isUnlocked || this.config.muted || this.config.volume <= 0) return;
+    const ctx = this.ensureContext();
+    const sfxGain = this.sfxGain;
+    if (!ctx || !sfxGain) return;
+
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const freq = 560 + Math.random() * 140;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.12, now + 0.028);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.032, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+      osc.connect(gain);
+      gain.connect(sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.045);
+    } catch {
+      // Ignore scheduling errors.
+    }
+  }
+
   playAmbience(key: AmbienceKey | null): void {
     if (!key) {
       this.stopAmbience();

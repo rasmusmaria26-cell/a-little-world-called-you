@@ -310,43 +310,7 @@ export class DateSpotManager {
       case 'make_wish': {
         hopActor(boy, 0);
         hopActor(girl, 0);
-        // Glowing shooting star streaking diagonally across the Moonlight Lake sky!
-        const startX = cx - 95;
-        const startY = cy - 72;
-        const star = scene.add.ellipse(startX, startY, 16, 2.5, 0xfff8d6, 1);
-        star.setRotation(0.32);
-        star.setBlendMode(Phaser.BlendModes.ADD);
-        star.setDepth(998);
-        this.activeDateObjects.push(star);
-
-        scene.tweens.add({
-          targets: star,
-          x: cx + 95,
-          y: cy - 10,
-          alpha: 0,
-          scaleX: 0.4,
-          duration: 950,
-          ease: 'Quad.easeIn',
-          onUpdate: () => {
-            if (Math.random() > 0.35) {
-              const trail = scene.add.circle(star.x, star.y, 1.2, 0xffe8a6, 0.85);
-              trail.setBlendMode(Phaser.BlendModes.ADD);
-              trail.setDepth(997);
-              scene.tweens.add({
-                targets: trail,
-                alpha: 0,
-                scale: 0.2,
-                duration: 420,
-                onComplete: () => trail.destroy(),
-              });
-            }
-          },
-          onComplete: () => {
-            star.destroy();
-            this.activeDateObjects = this.activeDateObjects.filter((o) => o !== star);
-          },
-        });
-        spawnBurst(12, [0xfff0b3, 0xd8b7d8, 0xcad8ff], 32);
+        spawnBurst(14, [0xfff0b3, 0xd8b7d8, 0xcad8ff], 36);
         break;
       }
 
@@ -354,9 +318,9 @@ export class DateSpotManager {
         hopActor(boy, 2);
         hopActor(girl, -2);
         const tints = [0xfff0f4, 0xe8afc0, 0xf5d8db, 0xb8a9d6];
-        for (let i = 0; i < 24; i += 1) {
-          const px = cx + (Math.random() - 0.5) * 110;
-          const py = cy - 68 - Math.random() * 24;
+        for (let i = 0; i < 36; i += 1) {
+          const px = cx + (Math.random() - 0.5) * 140;
+          const py = cy - 76 - Math.random() * 28;
           const petal = scene.add.sprite(
             px,
             py,
@@ -364,17 +328,17 @@ export class DateSpotManager {
             SPRITESHEET_FRAMES.particles.petalFrame
           );
           petal.setDepth(997);
-          petal.setScale(0.55 + Math.random() * 0.25);
+          petal.setScale(0.58 + Math.random() * 0.28);
           petal.setTint(tints[i % tints.length]);
           this.activeDateObjects.push(petal);
           scene.tweens.add({
             targets: petal,
-            x: px + (Math.random() - 0.2) * 34,
-            y: cy + 28 + Math.random() * 14,
+            x: px + (Math.random() - 0.2) * 38,
+            y: cy + 34 + Math.random() * 14,
             rotation: Math.PI * 2,
             alpha: { from: 0.95, to: 0 },
-            duration: 1500 + Math.random() * 750,
-            delay: i * 35,
+            duration: 1600 + Math.random() * 800,
+            delay: i * 32,
             ease: 'Sine.easeInOut',
             onComplete: () => {
               petal.destroy();

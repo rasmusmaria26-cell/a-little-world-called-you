@@ -32,6 +32,7 @@ import { AreaBuilder } from '../world/AreaBuilder.ts';
 import { DateSpotManager } from '../world/DateSpotManager.ts';
 import { EndingManager } from '../world/EndingManager.ts';
 import { LetterManager, LETTER_PROXIMITY_RADIUS_PX } from '../world/LetterManager.ts';
+import { MoonSkyLayer } from '../world/MoonSkyLayer.ts';
 import { TreeOverlay } from '../world/TreeOverlay.ts';
 import { WildlifeManager } from '../world/WildlifeManager.ts';
 import { WorldAtmosphere } from '../world/WorldAtmosphere.ts';
@@ -64,7 +65,9 @@ export class WorldScene extends Phaser.Scene {
   private treeOverlay = new TreeOverlay();
   private wildlifeManager = new WildlifeManager();
   private dateSpotManager = new DateSpotManager();
+  private moonSkyLayer = new MoonSkyLayer();
   private letterManager = new LetterManager();
+  private activeDateId: string | null = null;
   private endingManager = new EndingManager();
 
   private activePauseReasons = new Set<PauseReason>(['menu']);
@@ -338,17 +341,35 @@ export class WorldScene extends Phaser.Scene {
               );
               this.companion.updateDepth();
             }
+            this.activeDateId = nearbyDate.spot.id;
             this.dateSpotManager.startDateHearts(this, this.player, this.companion);
-            // Gently zoom closer & shift couple into upper 55% of screen so date card never hides them!
             const cam = this.cameras.main;
             cam.stopFollow();
-            cam.pan(nearbyDate.x, nearbyDate.y + 28, 420, 'Sine.easeInOut');
-            this.tweens.add({
-              targets: cam,
-              zoom: cam.zoom * 1.18,
-              duration: 500,
-              ease: 'Sine.easeInOut',
-            });
+            if (nearbyDate.spot.id === 'lake_moon') {
+              const area = AREAS[this.currentAreaId];
+              const vw = Math.max(1, this.scale.width);
+              const vh = Math.max(1, this.scale.height);
+              // Expand vertical bounds temporarily so the starry night sky + giant moon live inside the real Lake scene
+              cam.setBounds(0, -180, area.widthPx, area.heightPx + 180);
+              const dateZoom = Math.max(vw / 440, vh / 290);
+              this.moonSkyLayer.show(this, nearbyDate.x);
+              cam.pan(nearbyDate.x, 92, 950, 'Sine.easeInOut');
+              this.tweens.add({
+                targets: cam,
+                zoom: dateZoom,
+                duration: 950,
+                ease: 'Sine.easeInOut',
+              });
+            } else {
+              // Gently zoom closer & shift couple into upper screen so the compact bottom date bar never hides them
+              cam.pan(nearbyDate.x, nearbyDate.y + 24, 420, 'Sine.easeInOut');
+              this.tweens.add({
+                targets: cam,
+                zoom: cam.zoom * 1.18,
+                duration: 500,
+                ease: 'Sine.easeInOut',
+              });
+            }
             audioManager.playSfx('sfx_letter_collect');
             gameEventBus.emit('date:open', {
               dateId: nearbyDate.spot.id,
@@ -634,14 +655,22 @@ export class WorldScene extends Phaser.Scene {
     );
 
     this.unsubscribers.push(
-      gameEventBus.on('date:action', ({ actionId }) => {
+      gameEventBus.on('date:action', ({ dateId, actionId }) => {
+        if (dateId === 'lake_moon' && actionId === 'make_wish') {
+          this.moonSkyLayer.playShootingStars(this, 344);
+        }
         this.dateSpotManager.playDateAction(this, actionId, this.player, this.companion);
       })
     );
 
     this.unsubscribers.push(
       gameEventBus.on('date:close', () => {
+        const wasMoonDate = this.activeDateId === 'lake_moon';
+        this.activeDateId = null;
         this.dateSpotManager.stopDateHearts();
+        if (wasMoonDate) {
+          this.moonSkyLayer.fadeOutAndDestroy(this);
+        }
         this.player?.setScale(1, 1);
         this.companion?.setScale(1, 1);
         this.activePauseReasons.delete('dialog');
@@ -891,6 +920,8 @@ export class WorldScene extends Phaser.Scene {
     this.treeOverlay.destroy();
     this.wildlifeManager.destroy();
     this.dateSpotManager.destroy();
+    this.moonSkyLayer.destroy();
+    this.activeDateId = null;
     this.worldAtmosphere.destroy(this);
     this.letterManager.destroy();
     this.endingManager.destroy();

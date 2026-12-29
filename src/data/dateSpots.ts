@@ -1,5 +1,18 @@
 import type { AreaId, FacingDirection } from '../shared/types.ts';
 
+export interface DateActionDefinition {
+  id:
+    | 'sip_tea'
+    | 'hold_hands'
+    | 'share_cupcake'
+    | 'butterflies'
+    | 'make_wish'
+    | 'petal_shower'
+    | 'cuddle';
+  label: string;
+  reaction: string;
+}
+
 export interface DateSpotDefinition {
   id: string;
   area: AreaId;
@@ -10,6 +23,7 @@ export interface DateSpotDefinition {
   girlPos: { x: number; y: number; facing: FacingDirection };
   message: string;
   propKey?: 'picnic_blanket' | 'tea_tray';
+  actions: readonly DateActionDefinition[];
 }
 
 export const DATE_SPOTS: readonly DateSpotDefinition[] = [
@@ -24,6 +38,18 @@ export const DATE_SPOTS: readonly DateSpotDefinition[] = [
     message:
       'Two warm mugs of tea, your favorite quiet room, and nowhere else in the world I would rather be.',
     propKey: 'tea_tray',
+    actions: [
+      {
+        id: 'sip_tea',
+        label: 'Clink Mugs',
+        reaction: "Clink! Here's to a thousand cozy mornings together ♥",
+      },
+      {
+        id: 'hold_hands',
+        label: 'Hold Hands',
+        reaction: 'Warm hands, warm tea, and my favorite laugh.',
+      },
+    ],
   },
   {
     id: 'meadow_picnic',
@@ -36,6 +62,18 @@ export const DATE_SPOTS: readonly DateSpotDefinition[] = [
     message:
       'A checkered blanket in the sunshine, sweet cupcakes, birdsong in the breeze, and endless laughter with you.',
     propKey: 'picnic_blanket',
+    actions: [
+      {
+        id: 'share_cupcake',
+        label: 'Share Cupcake',
+        reaction: 'You always get the sweetest bite first! ♥',
+      },
+      {
+        id: 'butterflies',
+        label: 'Call Butterflies',
+        reaction: 'Even the butterflies came over to say happy birthday!',
+      },
+    ],
   },
   {
     id: 'lake_moon',
@@ -43,10 +81,22 @@ export const DATE_SPOTS: readonly DateSpotDefinition[] = [
     title: 'Moon-Watching on the Bridge',
     tileX: 21,
     tileY: 13,
-    boyPos: { x: 20 * 16 + 14, y: 13 * 16 + 10, facing: 'up' },
-    girlPos: { x: 21 * 16 + 18, y: 13 * 16 + 10, facing: 'up' },
+    boyPos: { x: 20 * 16 + 12, y: 13 * 16 + 10, facing: 'up' },
+    girlPos: { x: 21 * 16 + 20, y: 13 * 16 + 10, facing: 'up' },
     message:
       'Right here on the wooden bridge, watching the moonlight shimmer on the water with my favorite person.',
+    actions: [
+      {
+        id: 'make_wish',
+        label: 'Make a Wish',
+        reaction: 'A shooting star! I already know who I wished for ♥',
+      },
+      {
+        id: 'hold_hands',
+        label: 'Hold Hands',
+        reaction: 'Side by side under the quiet moonlit sky.',
+      },
+    ],
   },
   {
     id: 'garden_bench',
@@ -54,13 +104,29 @@ export const DATE_SPOTS: readonly DateSpotDefinition[] = [
     title: 'Cherry Blossom Bench Date',
     tileX: 11.5,
     tileY: 16,
-    boyPos: { x: 11 * 16 + 4, y: 16 * 16 + 4, facing: 'right' },
-    girlPos: { x: 12 * 16 + 12, y: 16 * 16 + 4, facing: 'left' },
+    boyPos: { x: 11 * 16 + 2, y: 16 * 16 + 4, facing: 'right' },
+    girlPos: { x: 12 * 16 + 14, y: 16 * 16 + 4, facing: 'left' },
     message:
       'Beneath falling sakura petals and twinkling fairy lights, every single wish still leads straight back to you.',
+    actions: [
+      {
+        id: 'petal_shower',
+        label: 'Petal Shower',
+        reaction: 'A breeze of pink blossoms just for us! ♥',
+      },
+      {
+        id: 'cuddle',
+        label: 'Lean In',
+        reaction: 'My favorite place in every season is right next to you.',
+      },
+    ],
   },
 ];
 
 export function getDateSpotForArea(area: AreaId): DateSpotDefinition | undefined {
   return DATE_SPOTS.find((spot) => spot.area === area);
+}
+
+export function getDateSpotById(id: string): DateSpotDefinition | undefined {
+  return DATE_SPOTS.find((spot) => spot.id === id);
 }

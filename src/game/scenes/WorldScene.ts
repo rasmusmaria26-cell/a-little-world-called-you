@@ -338,7 +338,7 @@ export class WorldScene extends Phaser.Scene {
               );
               this.companion.updateDepth();
             }
-            this.dateSpotManager.startDateHearts(this);
+            this.dateSpotManager.startDateHearts(this, this.player, this.companion);
             // Gently zoom closer for the cozy date moment
             const cam = this.cameras.main;
             this.tweens.add({
@@ -632,8 +632,16 @@ export class WorldScene extends Phaser.Scene {
     );
 
     this.unsubscribers.push(
+      gameEventBus.on('date:action', ({ actionId }) => {
+        this.dateSpotManager.playDateAction(this, actionId, this.player, this.companion);
+      })
+    );
+
+    this.unsubscribers.push(
       gameEventBus.on('date:close', () => {
         this.dateSpotManager.stopDateHearts();
+        this.player?.setScale(1, 1);
+        this.companion?.setScale(1, 1);
         this.activePauseReasons.delete('dialog');
         this.syncPauseState();
         this.updateCameraZoom();

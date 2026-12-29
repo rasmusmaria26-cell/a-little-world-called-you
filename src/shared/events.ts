@@ -42,6 +42,10 @@ export interface GameEvents {
     area: AreaId;
     message: string;
   };
+  'date:action': {
+    dateId: string;
+    actionId: string;
+  };
   'date:close': undefined;
   'gift:triggered': undefined;
   'ending:ready': undefined;

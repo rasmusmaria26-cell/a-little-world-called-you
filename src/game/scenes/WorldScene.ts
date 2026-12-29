@@ -728,7 +728,7 @@ export class WorldScene extends Phaser.Scene {
             this.dateSceneEnhancer.playDandelions(this, 312, 264);
           }
         } else if (dateId === 'garden_bench' && actionId === 'light_lanterns') {
-          this.dateSceneEnhancer.playLightLanterns(this, 192, 264);
+          this.dateSceneEnhancer.playLightLanterns(this, 192, 248);
         }
         this.dateSpotManager.playDateAction(this, actionId, this.player, this.companion, origin);
       })
@@ -869,7 +869,7 @@ export class WorldScene extends Phaser.Scene {
     if (areaId === 'lake') {
       this.boatManager.spawn(this);
     } else if (areaId === 'garden') {
-      this.dateSceneEnhancer.spawnGardenBench(this, 192, 264);
+      this.dateSceneEnhancer.spawnGardenBench(this, 192, 248);
     }
     this.letterManager.spawnForArea(this, areaId, collectedSet);
     this.endingManager.attach(

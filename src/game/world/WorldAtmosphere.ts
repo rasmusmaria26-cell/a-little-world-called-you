@@ -209,7 +209,14 @@ export class WorldAtmosphere {
             ? '38, 22, 14'
             : '22, 38, 26';
 
-    const strength = areaId === 'bedroom' ? 0.34 : areaId === 'lake' ? 0.36 : 0.28;
+    const strength =
+      areaId === 'bedroom'
+        ? 0.3
+        : areaId === 'lake'
+          ? 0.32
+          : areaId === 'meadow'
+            ? 0.18
+            : 0.24;
 
     for (let r = 0; r < rows; r += 1) {
       for (let c = 0; c < cols; c += 1) {
@@ -523,11 +530,12 @@ export class WorldAtmosphere {
         this.tweens.push(ripple);
       }
 
-      // Gentle drifting moonlit mist wisps skimming over the lake
+      // Soft feathered drifting moonlit mist wisps skimming over the lake (no hard ellipse edges!)
+      const mistKey = this.ensureSoftPuffTexture(scene, 'alwcy_soft_mist', 180, 64, '220, 230, 255', 0.14);
       for (let i = 0; i < 4; i += 1) {
-        const startX = 250 + i * 24;
+        const startX = 260 + i * 24;
         const my = 80 + i * 82;
-        const mist = scene.add.ellipse(startX, my, 92, 22, 0xdce6ff, 0.08);
+        const mist = scene.add.image(startX, my, mistKey);
         mist.setBlendMode(Phaser.BlendModes.SCREEN);
         mist.setDepth(956);
         this.objects.push(mist);
@@ -535,7 +543,7 @@ export class WorldAtmosphere {
         const drift = scene.tweens.add({
           targets: mist,
           x: { from: startX - 28, to: startX + 42 },
-          alpha: { from: 0.04, to: 0.11 },
+          alpha: { from: 0.45, to: 1.0 },
           duration: 5200 + i * 900,
           yoyo: true,
           repeat: -1,
@@ -544,18 +552,20 @@ export class WorldAtmosphere {
         this.tweens.push(drift);
       }
     } else if (areaId === 'meadow') {
-      // Soft drifting cloud shadows sweeping lazily across the sunlit meadow
+      // Soft multi-puff feathered cloud shadows drawn BELOW characters/props (depth 4, zero hard edges!)
+      const cloudKey = this.ensureSoftCloudShadowTexture(scene, 'alwcy_soft_cloud_shadow', 220, 96);
       for (let i = 0; i < 3; i += 1) {
-        const cy = 95 + i * 115;
-        const cloud = scene.add.ellipse(-60, cy, 130, 52, 0x263b35, 0.07);
-        cloud.setDepth(938);
+        const cy = 96 + i * 116;
+        const cloud = scene.add.image(-120, cy, cloudKey);
+        cloud.setDepth(4);
+        cloud.setAlpha(0.75);
         this.objects.push(cloud);
 
         const glide = scene.tweens.add({
           targets: cloud,
-          x: { from: -90, to: width + 90 },
-          duration: 16000 + i * 4500,
-          delay: i * 3200,
+          x: { from: -140, to: width + 140 },
+          duration: 18000 + i * 4800,
+          delay: i * 3600,
           repeat: -1,
           ease: 'Linear',
         });
@@ -630,15 +640,16 @@ export class WorldAtmosphere {
         });
       });
 
-      // Subtle dusk horizon breeze (kept low-depth so characters & gift stay vivid)
-      const breeze = scene.add.ellipse(width / 2, height * 0.35, 190, 56, 0xe8afc0, 0.06);
+      // Soft feathered dusk breeze glow (no hard ellipse edges, kept below characters)
+      const breezeKey = this.ensureSoftPuffTexture(scene, 'alwcy_soft_breeze', 240, 88, '232, 175, 192', 0.12);
+      const breeze = scene.add.image(width / 2, height * 0.35, breezeKey);
       breeze.setBlendMode(Phaser.BlendModes.ADD);
       breeze.setDepth(4);
       this.objects.push(breeze);
       const drift = scene.tweens.add({
         targets: breeze,
         x: { from: width * 0.4, to: width * 0.6 },
-        alpha: { from: 0.05, to: 0.12 },
+        alpha: { from: 0.4, to: 1.0 },
         duration: 6000,
         yoyo: true,
         repeat: -1,
@@ -646,6 +657,67 @@ export class WorldAtmosphere {
       });
       this.tweens.push(drift);
     }
+  }
+
+  private ensureSoftPuffTexture(
+    scene: Phaser.Scene,
+    key: string,
+    width: number,
+    height: number,
+    rgb: string,
+    maxAlpha: number
+  ): string {
+    if (scene.textures.exists(key)) return key;
+    const tex = scene.textures.createCanvas(key, width, height);
+    if (!tex) return key;
+    this.texturesCreated.push(key);
+    const ctx = tex.getContext();
+    ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    ctx.scale(1, height / width);
+    const r = width / 2;
+    const cy = (height / 2) * (width / height);
+    const grad = ctx.createRadialGradient(r, cy, r * 0.05, r, cy, r);
+    grad.addColorStop(0.0, `rgba(${rgb}, ${maxAlpha})`);
+    grad.addColorStop(0.45, `rgba(${rgb}, ${maxAlpha * 0.45})`);
+    grad.addColorStop(0.78, `rgba(${rgb}, ${maxAlpha * 0.12})`);
+    grad.addColorStop(1.0, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, width);
+    ctx.restore();
+    tex.refresh();
+    return key;
+  }
+
+  private ensureSoftCloudShadowTexture(
+    scene: Phaser.Scene,
+    key: string,
+    width: number,
+    height: number
+  ): string {
+    if (scene.textures.exists(key)) return key;
+    const tex = scene.textures.createCanvas(key, width, height);
+    if (!tex) return key;
+    this.texturesCreated.push(key);
+    const ctx = tex.getContext();
+    ctx.clearRect(0, 0, width, height);
+    const puffs = [
+      { cx: width * 0.34, cy: height * 0.56, r: height * 0.44, a: 0.045 },
+      { cx: width * 0.52, cy: height * 0.46, r: height * 0.48, a: 0.052 },
+      { cx: width * 0.68, cy: height * 0.56, r: height * 0.4, a: 0.04 },
+    ];
+    for (const p of puffs) {
+      const grad = ctx.createRadialGradient(p.cx, p.cy, 2, p.cx, p.cy, p.r);
+      grad.addColorStop(0.0, `rgba(34, 56, 46, ${p.a})`);
+      grad.addColorStop(0.5, `rgba(34, 56, 46, ${p.a * 0.42})`);
+      grad.addColorStop(1.0, 'rgba(34, 56, 46, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(p.cx, p.cy, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    tex.refresh();
+    return key;
   }
 
   public destroy(scene?: Phaser.Scene): void {

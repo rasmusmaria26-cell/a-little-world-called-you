@@ -29,6 +29,7 @@ export class BoatManager {
   private glowTween: Phaser.Tweens.Tween | null = null;
   private sailTween: Phaser.Tweens.Tween | null = null;
   private rowTween: Phaser.Tweens.Tween | null = null;
+  private ambientTweens: Phaser.Tweens.Tween[] = [];
   private wakeTimer: Phaser.Time.TimerEvent | null = null;
   private tempObjects: Phaser.GameObjects.GameObject[] = [];
   private isDocked = true;
@@ -89,14 +90,16 @@ export class BoatManager {
       pad.setDepth(3);
       pad.setAlpha(0.92);
       this.lilyPads.push(pad);
-      scene.tweens.add({
-        targets: pad,
-        y: { from: ly - 0.8, to: ly + 0.8 },
-        duration: 2100 + Math.floor(Math.random() * 900),
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
+      this.ambientTweens.push(
+        scene.tweens.add({
+          targets: pad,
+          y: { from: ly - 0.8, to: ly + 0.8 },
+          duration: 2100 + Math.floor(Math.random() * 900),
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        })
+      );
     }
 
     // Soft warm fireflies curling around the bow lantern
@@ -111,14 +114,16 @@ export class BoatManager {
       ff.setBlendMode(Phaser.BlendModes.ADD);
       ff.setDepth(17);
       this.fireflies.push(ff);
-      scene.tweens.add({
-        targets: ff,
-        alpha: { from: 0.15, to: 0.95 },
-        duration: 950 + i * 210,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
+      this.ambientTweens.push(
+        scene.tweens.add({
+          targets: ff,
+          alpha: { from: 0.15, to: 0.95 },
+          duration: 950 + i * 210,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        })
+      );
     }
 
     this.bobTween = scene.tweens.add({
@@ -582,6 +587,15 @@ export class BoatManager {
       }
     }
     this.tempObjects = [];
+    for (const tw of this.ambientTweens) {
+      try {
+        tw.stop();
+        tw.remove();
+      } catch {
+        // Ignore cleanup errors.
+      }
+    }
+    this.ambientTweens = [];
     for (const ff of this.fireflies) {
       try {
         ff.destroy();

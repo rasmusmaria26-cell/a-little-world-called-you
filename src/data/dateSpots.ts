@@ -122,9 +122,9 @@ export const DATE_SPOTS: readonly DateSpotDefinition[] = [
     area: 'garden',
     title: 'Cherry Blossom Bench Date',
     tileX: 11.5,
-    tileY: 16,
-    boyPos: { x: 11 * 16 + 4, y: 16 * 16 + 2, facing: 'down' },
-    girlPos: { x: 12 * 16 + 12, y: 16 * 16 + 2, facing: 'down' },
+    tileY: 15,
+    boyPos: { x: 11 * 16 + 4, y: 15 * 16 + 2, facing: 'down' },
+    girlPos: { x: 12 * 16 + 12, y: 15 * 16 + 2, facing: 'down' },
     message:
       'Seated together beneath falling sakura petals and twinkling fairy lights, every wish still leads straight to you.',
     actions: [
